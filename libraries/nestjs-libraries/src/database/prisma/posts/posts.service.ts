@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   ValidationPipe,
@@ -54,6 +55,18 @@ import { hasExtension } from '@gitroom/helpers/utils/has.extension';
 import { stripLinks } from '@gitroom/helpers/utils/strip.links';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
+import {
+  PostActor,
+  TikTokOwnerStamp,
+  creatorInfoProblems,
+  gate2Problems,
+  isTikTokOwner,
+  isTikTokProvider,
+  stripOwnerChoices,
+  tiktokRule,
+  NOT_THE_OWNER,
+} from '@gitroom/nestjs-libraries/integrations/tiktok.owner.guard';
+import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service';
 import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
 import { postContentPlainText } from '@gitroom/helpers/utils/sanitize.post.content';
 import { CreatePublicCommentDto } from '@gitroom/nestjs-libraries/dtos/comments/add.comment.dto';
@@ -75,7 +88,8 @@ export class PostsService {
     private _shortLinkService: ShortLinkService,
     private _openaiService: OpenaiService,
     private _temporalService: TemporalService,
-    private _refreshIntegrationService: RefreshIntegrationService
+    private _refreshIntegrationService: RefreshIntegrationService,
+    private _notificationService: NotificationService
   ) {}
 
   searchForMissingThreeHoursPosts() {
@@ -1145,15 +1159,201 @@ export class PostsService {
     );
   }
 
+  // the TikTok rule for one post of a createPost call. We draft, the client publishes: the
+  // person who connected the channel is the only one who can publish or schedule to it, and the
+  // choices TikTok requires (privacy, interactions, disclosure, consent) are theirs and nobody's else.
+  //   owner, sending: every choice must be present and match the account's live creator_info, and
+  //                   the post is stamped as approved by them
+  //   owner, draft:   saved as is, no approval stamp
+  //   anyone else:    a draft only, with every choice removed, held as waiting for the owner, who is
+  //                   told once; sending is refused with a 403
+  // Not a TikTok channel: nothing changes.
+  private async applyTikTokOwnerRule(
+    orgId: string,
+    post: CreatePostDto['posts'][number],
+    type: CreatePostDto['type'],
+    actor: PostActor,
+    repeats = false
+  ): Promise<{
+    stamp?: TikTokOwnerStamp;
+    notifyOwner?: {
+      ownerId: string;
+      channelName: string;
+      actorUserId?: string | null;
+    };
+  }> {
+    const integration = await this._integrationService.getIntegrationById(
+      orgId,
+      post.integration.id
+    );
+    if (!integration || !isTikTokProvider(integration.providerIdentifier)) {
+      return {};
+    }
+
+    const existingId = post.value?.[0]?.id;
+    const existing = existingId
+      ? await this._postRepository.getPostById(existingId, orgId)
+      : null;
+
+    const result = tiktokRule({
+      providerIdentifier: integration.providerIdentifier,
+      connectedByUserId: integration.connectedByUserId,
+      actor,
+      type: type as any,
+      existingState: existing?.state,
+      alreadyWaiting: !!existing?.waitingForUserId,
+    });
+
+    if (result.rule === 'refuse') {
+      throw new ForbiddenException(result.reason);
+    }
+
+    if (result.rule === 'staff-draft') {
+      // the staff draft keeps the caption and the media and none of the owner's choices
+      post.settings = stripOwnerChoices(post.settings as any) as any;
+      return {
+        stamp: result.stamp,
+        notifyOwner:
+          result.notifyOwner && integration.connectedByUserId
+            ? {
+                ownerId: integration.connectedByUserId,
+                channelName: integration.name,
+                actorUserId: actor?.userId,
+              }
+            : undefined,
+      };
+    }
+
+    if (result.rule === 'owner-send') {
+      if (repeats) {
+        // one approval covers one post; a repeat would send again and again on it
+        throw new BadRequestException(
+          'Repeating posts are not available for TikTok: each post needs your own choices and consent.'
+        );
+      }
+      const problems = gate2Problems(post.settings as any);
+      if (problems.length) {
+        throw new BadRequestException(
+          `TikTok needs you to make these choices yourself before this is sent: ${problems.join(
+            '; '
+          )}.`
+        );
+      }
+
+      const provider = this._integrationManager.getSocialIntegration(
+        integration.providerIdentifier
+      ) as any;
+      if (
+        (post.settings as any)?.content_posting_method === 'DIRECT_POST' &&
+        typeof provider?.creatorInfo === 'function'
+      ) {
+        let creatorInfo: any;
+        try {
+          creatorInfo = await provider.creatorInfo(integration.token);
+        } catch (err) {
+          creatorInfo = undefined;
+        }
+        const live = creatorInfoProblems(post.settings as any, creatorInfo);
+        if (live.length) {
+          throw new BadRequestException(
+            `TikTok does not allow this for your account: ${live.join('; ')}.`
+          );
+        }
+      }
+    }
+
+    return { stamp: result.stamp };
+  }
+
+  // One notice to the account owner for a draft that now waits for them: an email to them alone, and
+  // a line in the workspace notifications. Never fails the draft.
+  private async noticeWaitingForOwner(
+    orgId: string,
+    notice: { ownerId: string; channelName: string; actorUserId?: string | null }
+  ) {
+    try {
+      await this._notificationService.notifyOneUser(
+        orgId,
+        notice.ownerId,
+        `A TikTok draft is waiting for you on ${notice.channelName}`,
+        `A teammate saved a draft for ${notice.channelName}. It is not sent. Open it, check the preview, choose who can view it and the other settings yourself, and send it when you are ready.`
+      );
+    } catch (err) {
+      /**empty**/
+    }
+  }
+
+  // changeDate and changePostStatus never send by themselves for a TikTok channel unless the owner's
+  // approval is on the post: the owner approves in the composer, and only a write from the owner
+  // leaves the stamp on the post.
+  private assertTikTokMayMove(
+    post: {
+      state?: string;
+      approvedByUserId?: string | null;
+      approvedAt?: Date | null;
+      integration: {
+        providerIdentifier: string;
+        connectedByUserId?: string | null;
+      };
+    },
+    actor: PostActor,
+    toState: 'draft' | 'queue' | 'date-only'
+  ) {
+    if (!isTikTokProvider(post.integration.providerIdentifier)) {
+      return;
+    }
+    if (toState === 'draft') {
+      return;
+    }
+    if (toState === 'date-only' && post.state === 'DRAFT') {
+      return;
+    }
+    const owner = isTikTokOwner(
+      actor?.userId,
+      post.integration.connectedByUserId
+    );
+    if (!owner) {
+      throw new ForbiddenException(NOT_THE_OWNER);
+    }
+    if (
+      toState === 'queue' &&
+      (post.approvedByUserId !== post.integration.connectedByUserId ||
+        !post.approvedAt)
+    ) {
+      throw new ForbiddenException(
+        'Open this post in the composer, make the TikTok choices yourself and send it from there.'
+      );
+    }
+  }
+
   async createPost(
     orgId: string,
     body: CreatePostDto,
     creationMethod: CreationMethod,
-    keepGroup = false
+    keepGroup = false,
+    // the signed in person behind this call. Only the user who connected a TikTok channel can
+    // send a post to it; every caller with no person (API key, agent tool, autopost) is staff.
+    actor: PostActor = {}
   ): Promise<any[]> {
     const postList = [];
     const batchId = uuidv4();
+    // The TikTok rule is decided for every post before any of them is written, so a refusal for one
+    // channel never leaves the others half saved.
+    const tiktokRules: Awaited<ReturnType<typeof this.applyTikTokOwnerRule>>[] =
+      [];
     for (const post of body.posts) {
+      tiktokRules.push(
+        await this.applyTikTokOwnerRule(
+          orgId,
+          post,
+          body.type,
+          actor,
+          !!body.inter
+        )
+      );
+    }
+    for (const [postIndex, post] of body.posts.entries()) {
+      const tiktok = tiktokRules[postIndex];
       if (
         (body.type === 'schedule' || body.type === 'now') &&
         !body.republish &&
@@ -1195,11 +1395,16 @@ export class PostsService {
         creationMethod,
         body.inter,
         keepGroup,
-        batchId
+        batchId,
+        tiktok.stamp
       );
 
       if (!posts?.length) {
         return [] as any[];
+      }
+
+      if (tiktok.notifyOwner) {
+        await this.noticeWaitingForOwner(orgId, tiktok.notifyOwner);
       }
 
       const existingIds = (post.value || []).map((p) => p.id).filter(Boolean);
@@ -1384,12 +1589,19 @@ export class PostsService {
   async changePostStatus(
     orgId: string,
     id: string,
-    status: 'draft' | 'schedule'
+    status: 'draft' | 'schedule',
+    actor: PostActor = {}
   ) {
     const getPostById = await this._postRepository.getPostById(id, orgId);
     if (!getPostById) {
       throw new BadRequestException('Post not found');
     }
+
+    this.assertTikTokMayMove(
+      getPostById as any,
+      actor,
+      status === 'draft' ? 'draft' : 'queue'
+    );
 
     const state: State = status === 'draft' ? 'DRAFT' : 'QUEUE';
     await this._postRepository.changeState(id, state);
@@ -1411,9 +1623,18 @@ export class PostsService {
     id: string,
     date: string,
     action: 'schedule' | 'update' = 'schedule',
-    republish = false
+    republish = false,
+    actor: PostActor = {}
   ) {
     const getPostById = await this._postRepository.getPostById(id, orgId);
+
+    if (getPostById) {
+      this.assertTikTokMayMove(
+        getPostById as any,
+        actor,
+        action === 'schedule' ? 'queue' : 'date-only'
+      );
+    }
 
     if (action === 'schedule' && !republish) {
       this.guardAgainstRepublish(getPostById, 'changeDate');

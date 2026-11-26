@@ -390,6 +390,10 @@ model Integration {
   customerId            String?
   rootInternalId        String?
   additionalSettings    String?                @default("[]")
+  // the user who connected this channel. For a TikTok channel this is the only person who can
+  // send posts to it. Null for a channel connected before the rule existed: nobody can send until the
+  // owner reconnects.
+  connectedByUserId     String?
   exisingPlugData       ExisingPlugData[]
   customer              Customer?              @relation(fields: [customerId], references: [id])
   organization          Organization           @relation(fields: [organizationId], references: [id])
@@ -406,6 +410,7 @@ model Integration {
   @@index([createdAt])
   @@index([deletedAt])
   @@index([customerId])
+  @@index([connectedByUserId])
   @@index([inBetweenSteps])
   @@index([refreshNeeded])
   @@index([disabled])
@@ -480,6 +485,12 @@ model Post {
   lastMessageId              String?
   intervalInDays             Int?
   error                      String?
+  // TikTok only: the account owner who made the choices and approved this post, and when. Set only
+  // by a write from that user; any other write clears it. The queue refuses to send without it.
+  approvedByUserId           String?
+  approvedAt                 DateTime?
+  // TikTok only: a staff draft held for the account owner to review and send.
+  waitingForUserId           String?
   createdAt                  DateTime                  @default(now())
   updatedAt                  DateTime                  @updatedAt
   deletedAt                  DateTime?

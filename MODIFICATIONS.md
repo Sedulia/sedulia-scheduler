@@ -7,12 +7,14 @@ unchanged.
 
 ## This tag
 
-- Tag `social-2026-11-13-1085b0f3fd9a`, deployed 2026-11-13.
-- Based on upstream Postiz `v2.25.3` (commit `a5affe62c74e39c1e7ac960d50d8418b807d532c`), this commit's parent.
-  `git diff a5affe62 <this tag>` shows every change below.
-- The deployed image was built with `NEXT_PUBLIC_VERSION=1085b0f3fd9aa11d0634066542cc0db2a6d80607`: the commit in
+- Tag `social-2026-11-25-0669e501e4e0`, deployed 2026-11-25.
+- Based on upstream Postiz `v2.25.3` (commit `a5affe62c74e39c1e7ac960d50d8418b807d532c`). `git diff a5affe62 <this tag>`
+  shows every change below. This commit's parent is the previous public commit (tag
+  `social-2026-11-13-1085b0f3fd9a`); the history before it is Postiz's own, unchanged.
+  `git diff social-2026-11-13-1085b0f3fd9a <this tag>` shows what changed since that tag (items 10 to 17).
+- The deployed image was built with `NEXT_PUBLIC_VERSION=0669e501e4e0ade8335b262b1cbcda17b4983fd2`: the commit in
   Sedulia's private working repository it was built from. That commit's tree is
-  `d2014a650fd4806b8c9095de4fdc135aba7c220d`.
+  `597dcd2938479c3745766f6e35975cd56c2557e0`.
 
 ## How to check this tag against the deployed build
 
@@ -20,13 +22,13 @@ This tag is that tree plus `BUILDING.md`, this file, and four `if: github.reposi
 lines in two upstream workflow files. Remove those three things and the tree hash must be exactly the one above:
 
 ```bash
-git checkout social-2026-11-13-1085b0f3fd9a
+git checkout social-2026-11-25-0669e501e4e0
 export GIT_INDEX_FILE="$(mktemp -u)"
 git read-tree HEAD
 git rm -q --cached BUILDING.md MODIFICATIONS.md
 git restore --staged --source=a5affe62c74e39c1e7ac960d50d8418b807d532c -- \
   .github/workflows/build-containers.yml .github/workflows/staging-conflicts.yml
-git write-tree      # prints d2014a650fd4806b8c9095de4fdc135aba7c220d
+git write-tree      # prints 597dcd2938479c3745766f6e35975cd56c2557e0
 rm -f "$GIT_INDEX_FILE"; unset GIT_INDEX_FILE
 ```
 
@@ -70,13 +72,65 @@ rm -f "$GIT_INDEX_FILE"; unset GIT_INDEX_FILE
    `apps/backend/src/public-api/provisioning/owner.*.ts`, `apps/frontend/src/app/(app)/auth/`,
    `apps/frontend/src/components/auth/`, `logo.tsx`, `logo-text.component.tsx`,
    `libraries/react-shared-libraries/src/helpers/testomonials.tsx`, `apps/frontend/public/auth/avatars/` (removed).
-7. **Test workflow, 2026-11-12.** `.github/workflows/sedulia-jest.yml` runs the three jest configurations on pull
-   requests into `sedulia/*` branches: tests only, no secrets, a read only token, nothing built or pushed.
+7. **Test workflow, 2026-11-12.** `.github/workflows/sedulia-jest.yml` runs the jest configurations on pull
+   requests into `sedulia/*` branches: tests only, no secrets, a read only token, nothing built or pushed. Since
+   2026-11-25 it also runs the orchestrator's tests (item 13).
 8. **Comment wording, 2026-11-12.** Comments and test titles in the retention, sign in and Meta callback files
    reworded; no code change.
-9. **Publication, 2026-11-13.** `BUILDING.md` and this file added. Upstream's `Build Containers` and
-   `staging-conflicts` workflows run only in upstream's repository (`if: github.repository == 'gitroomhq/postiz-app'`),
-   so this copy never builds or pushes an image or runs upstream's scheduled job.
+9. **Publication, 2026-11-13.** `BUILDING.md` and this file added, and rewritten for each tag since. Upstream's
+   `Build Containers` and `staging-conflicts` workflows run only in upstream's repository
+   (`if: github.repository == 'gitroomhq/postiz-app'`), so this copy never builds or pushes an image or runs
+   upstream's scheduled job.
+10. **No Postiz name shown to a user, 2026-11-24.** Every page title, visible string, error message, the preview
+    page, the MCP client configuration labels and all 16 translation files say Sedulia Social instead of Postiz. The
+    favicon (an `.ico` with 16, 32 and 48 pixel images, and a `.png`) is the Sedulia mark; upstream's logo and
+    wordmark image files are removed. A frontend test, `apps/frontend/src/branding/no-postiz.spec.ts` with
+    `favicon.spec.ts`, runs as the frontend's `prebuild` step and fails the build when the upstream name returns
+    to anything a user can see; the few places that must keep it (package names, environment variable names, link
+    targets) are listed in that file with a reason. Files: `apps/frontend/public/brand/`, `apps/frontend/public/favicon.*`,
+    `apps/frontend/src/branding/`, the page and component files that carried the name, and the translation files.
+11. **Quiet Precision look, 2026-11-24.** The application takes a single theme layer generated from a vendored
+    copy of Sedulia's brand colour tokens: `apps/frontend/scripts/sedulia-theme.cjs` writes
+    `apps/frontend/src/app/colors.scss` (CSS variables for the light and dark themes), which the Tailwind
+    configuration names. Components that used fixed colours, radii and shadows use those variables instead, on
+    the shell, the calendar, the composer, the billing, developer and analytics pages, the sign in pages and the
+    notification emails. Screenshots of the result are in `docs/quiet-precision/`.
+12. **Next.js 16.4.5, 2026-11-24.** `next` and `eslint-config-next` move from `16.4.2` to exactly `16.4.5` in
+    `package.json`, in the pnpm override and in `pnpm-lock.yaml`. No application code changed. Screenshots of the
+    sign in page and the week view after the upgrade are in `docs/next-16-4-5/`.
+13. **The S. mark, 2026-11-24.** The Sedulia "S." mark (a graphite S with a red dot) replaces the written logo
+    beside the name on the sign in pages, the application shell and the preview page. The four vendored files
+    (`apps/frontend/public/sedulia-mark-*.svg`, light and dark, full and small drawings; the small drawing is used
+    under 24 pixels) are copied byte for byte and pinned by `sedulia-mark.sha256`, which
+    `apps/frontend/src/branding/sedulia-mark.spec.ts` checks. The component is
+    `apps/frontend/src/components/ui/sedulia-mark.tsx`. Screenshots are in `docs/s-mark/`.
+14. **TikTok account card and per video results, 2026-11-25.** A connected TikTok channel shows an account card
+    (avatar, display name, username, bio, verified mark, profile link, follower, following, like and video
+    counts) and, per video, the cover, caption, date and counts, read from TikTok's Display API (read only
+    scopes `user.info.basic`, `user.info.profile`, `user.info.stats`, `video.list` and `video.query`). Files:
+    `libraries/nestjs-libraries/src/integrations/tiktok.account.ts`,
+    `apps/backend/src/api/routes/analytics.controller.ts`, `apps/backend/src/tiktok-scopes/`,
+    `apps/frontend/src/components/platform-analytics/tiktok.account.card.tsx` and `tiktok.account.view.tsx`, with tests.
+15. **Only the person who connected a TikTok account sends to it, 2026-11-25.** A TikTok post is sent only when the
+    signed in user who connected that channel made its choices and approved it. A post written by anyone else (a
+    teammate, an API key, an agent tool, autopost, or a super admin impersonating a user) is saved as a draft that
+    waits for the owner to review and send; any edit by someone else clears the owner's approval; the publish step
+    of the queue refuses a TikTok post without it. A channel connected before this change has no recorded owner, so
+    nobody can send to it until its owner reconnects. Adds the columns `Integration.connectedByUserId`,
+    `Post.approvedByUserId`, `Post.approvedAt` and `Post.waitingForUserId` (all nullable) to `schema.prisma`
+    (applied by `prisma db push` at start). Files: `libraries/nestjs-libraries/src/integrations/tiktok.owner.guard.ts`,
+    `libraries/nestjs-libraries/src/database/prisma/posts/`, `.../integrations/`, `.../notifications/`,
+    `apps/backend/src/api/routes/`, `apps/orchestrator/src/activities/post.activity.ts`,
+    `apps/frontend/src/components/new-launch/`, with tests (`apps/orchestrator/jest.config.cjs` added).
+16. **TikTok Direct Post composer follows the Content Sharing Guidelines, 2026-11-25.** The composer shows the
+    commercial content disclosure toggle with TikTok's required wording: "Your brand" gives "Promotional content",
+    "Branded content" gives "Paid partnership", the publish button waits until one is chosen, branded content cannot be
+    private (it is disabled with a notice when "Only me" is chosen), the Music Usage Confirmation and Branded Content
+    Policy links are shown, and the processing notice appears after publishing. The strings are pinned by tests.
+    Files: `apps/frontend/src/components/new-launch/providers/tiktok/tiktok.composer.rules.ts`,
+    `tiktok.disclosure.tsx`, `tiktok.provider.tsx`, `apps/frontend/src/components/new-launch/manage.modal.tsx`,
+    `libraries/nestjs-libraries/src/dtos/posts/providers-settings/tiktok.dto.ts`, with tests.
+17. **Comment wording, 2026-11-25.** Comments and test titles in the files of items 14 to 16 reworded; no code change.
 
-Test configuration files (`jest.config.cjs` in `apps/frontend`, `apps/backend` and `libraries/nestjs-libraries`)
-were added so the tests above run with `pnpm exec jest -c <that file>`.
+Test configuration files (`jest.config.cjs` in `apps/frontend`, `apps/backend`, `apps/orchestrator` and
+`libraries/nestjs-libraries`) were added so the tests above run with `pnpm exec jest -c <that file>`.

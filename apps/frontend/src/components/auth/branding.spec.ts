@@ -8,7 +8,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'fs';
 import { join } from 'path';
 
 // apps/frontend/jest.config.cjs has no @gitroom path map (and this change leaves it alone), so the layout's aliased imports are
-// registered as virtual mocks: the framework pieces as stubs, the two Sedulia components as the real files.
+// registered as virtual mocks: the framework pieces as stubs, the Sedulia components as the real files.
 jest.mock(
   '@gitroom/react/translation/get.translation.service.backend',
   () => ({ getT: async () => (_key: string, fallback: string) => fallback }),
@@ -18,6 +18,7 @@ jest.mock('next/dynamic', () => () => () => null);
 jest.mock('@gitroom/react/helpers/mantine.wrapper', () => ({ MantineWrapper: ({ children }: any) => children }), { virtual: true });
 jest.mock('@gitroom/react/toaster/toaster', () => ({ Toaster: () => null }), { virtual: true });
 jest.mock('@gitroom/frontend/components/ui/logo-text.component', () => jest.requireActual('../ui/logo-text.component'), { virtual: true });
+jest.mock('@gitroom/frontend/components/ui/sedulia-mark', () => jest.requireActual('../ui/sedulia-mark'), { virtual: true });
 jest.mock('@gitroom/frontend/components/auth/legal.links', () => jest.requireActual('./legal.links'), { virtual: true });
 
 import AuthLayout from '../../app/(app)/auth/layout';
@@ -65,7 +66,8 @@ describe('the auth layout every sign-in page sits in', () => {
   });
 
   it('carries no Postiz marketing: no testimonial, avatar, user count, image or postiz.com link', async () => {
-    const html = await renderLayout();
+    // the Sedulia mark is the one image the layout may carry; every other image still fails
+    const html = (await renderLayout()).replace(/<img data-testid="sedulia-mark-(light|dark)"[^>]*>/g, '');
     for (const rx of MARKETING) {
       expect(html).not.toMatch(rx);
     }
@@ -81,7 +83,7 @@ describe('the logos', () => {
 
   it('the mark is Sedulia Social\'s and carries no Postiz text', () => {
     const html = renderToStaticMarkup(createElement(Logo));
-    expect(html).toContain('Sedulia Social');
+    expect(html).toContain('alt="Sedulia Social"');
     expect(html).not.toMatch(/postiz/i);
   });
 });

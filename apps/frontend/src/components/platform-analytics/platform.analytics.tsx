@@ -17,6 +17,7 @@ import { useVariables } from '@gitroom/react/helpers/variable.context';
 import useCookie from 'react-use-cookie';
 import { SVGLine } from '@gitroom/frontend/components/launches/launches.component';
 import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
+import { TiktokAccountCard } from '@gitroom/frontend/components/platform-analytics/tiktok.account.card';
 const allowedIntegrations = [
   'facebook',
   'instagram',
@@ -296,6 +297,12 @@ export const PlatformAnalytics = () => {
                 ))}
               </Select>
             </div>
+            {currentIntegration?.identifier === 'tiktok' && !refresh && (
+              <TiktokAccountCard
+                key={currentIntegration.id}
+                integrationId={currentIntegration.id}
+              />
+            )}
             <div className="flex-1">
               {!!keys && !!currentIntegration && !refresh && (
                 <RenderAnalytics integration={currentIntegration} date={keys} />

@@ -27,7 +27,7 @@ export const LegalLinks: FC<{ terms?: string | null; privacy?: string | null }> 
   }
 
   return (
-    <div className="flex gap-[16px] justify-center text-[12px] text-[#D1D1D1]">
+    <div className="flex gap-[16px] justify-center text-[12px] text-textItemBlur">
       {links.map((l) => (
         <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className="underline hover:font-bold">
           {l.label}

@@ -13,11 +13,14 @@ export interface MobileTopBarAction {
   label: string;
   variant: 'primary' | 'secondary' | 'tertiary';
   onClick: () => void;
+  // an action TikTok's guidelines keep disabled, with the reason shown to the user
+  disabled?: boolean;
+  title?: string;
 }
 
 const actionColors = {
   primary: 'bg-btnPrimary text-white',
-  secondary: 'bg-[#D82D7E] text-white',
+  secondary: 'bg-btnPrimary text-white',
   tertiary: 'bg-btnSimple text-btnText',
 };
 
@@ -39,7 +42,7 @@ export const MobileTopBar: FC<{
     <div className="hidden mobile:flex sticky top-0 z-[450] h-[60px] items-center gap-[8px] px-[16px] bg-newBgColorInner select-none">
       <div
         onClick={onBack}
-        className="w-[24px] h-[24px] flex justify-center items-center cursor-pointer text-[#A3A3A3]"
+        className="w-[24px] h-[24px] flex justify-center items-center cursor-pointer text-textItemBlur"
       >
         <ChevronLeftIcon strokeWidth={1.5} className="rtl:rotate-180" />
       </div>
@@ -47,6 +50,7 @@ export const MobileTopBar: FC<{
       <div ref={ref} className="relative">
         <button
           disabled={disabled}
+          title={single ? actions[0].title : undefined}
           onClick={() => (single ? actions[0].onClick() : setOpen(!open))}
           className={clsx(
             'relative min-w-[92px] h-[34px] rounded-[6px] flex justify-center items-center gap-[8px] text-[13px] font-[600] bg-btnPrimary text-white disabled:bg-btnSimple disabled:text-textItemBlur disabled:cursor-not-allowed',
@@ -74,18 +78,26 @@ export const MobileTopBar: FC<{
             {actions.map((action, index) => (
               <button
                 key={index}
+                disabled={!!action.disabled}
+                title={action.title}
+                data-publish-blocked={action.disabled ? 'true' : undefined}
                 onClick={() => {
                   setOpen(false);
                   action.onClick();
                 }}
                 className={clsx(
-                  'h-[34px] rounded-[6px] text-[13px] font-[600]',
+                  'h-[34px] rounded-[6px] text-[13px] font-[600] disabled:opacity-60 disabled:cursor-not-allowed',
                   actionColors[action.variant]
                 )}
               >
                 {action.label}
               </button>
             ))}
+            {actions.find((a) => a.disabled && a.title) && (
+              <div className="text-[12px]" data-testid="publish-blocked-reason">
+                {actions.find((a) => a.disabled && a.title)?.title}
+              </div>
+            )}
           </div>
         )}
       </div>

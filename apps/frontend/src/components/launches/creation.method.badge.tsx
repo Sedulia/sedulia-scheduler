@@ -31,11 +31,11 @@ export const CreationMethodBadge: FC<Props> = ({
   return (
     <div
       className={clsx(
-        'inline-flex items-center justify-center rounded-full text-white font-bold uppercase tracking-wide leading-none cursor-default',
+        'inline-flex items-center justify-center rounded-full text-textColor font-bold uppercase tracking-wide leading-none cursor-default',
         sizeClasses,
         creationMethod === 'WEB' && 'bg-[#6b7280]',
         creationMethod === 'API' && 'bg-[#2563eb]',
-        creationMethod === 'MCP' && 'bg-[#9333ea]',
+        creationMethod === 'MCP' && 'bg-btnPrimary',
         creationMethod === 'AUTOPOST' && 'bg-[#d97706]',
         creationMethod === 'CLI' && 'bg-[#0f766e]',
         className

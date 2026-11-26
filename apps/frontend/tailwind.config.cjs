@@ -74,6 +74,21 @@ module.exports = {
         customColor55: 'var(--color-custom55)',
         modalCustom: 'var(--color-modalCustom)',
 
+        // Sedulia Quiet Precision: the tokens, by name (generated into src/app/colors.scss)
+        sedCanvas: 'var(--sed-canvas)',
+        sedSurface: 'var(--sed-surface)',
+        sedSubtle: 'var(--sed-subtle)',
+        sedInk: 'var(--sed-ink)',
+        sedInk2: 'var(--sed-ink-2)',
+        sedLine: 'var(--sed-line)',
+        sedEdge: 'var(--sed-edge)',
+        sedTap: 'var(--sed-tap)',
+        sedOk: 'var(--sed-ok)',
+        sedAttention: 'var(--sed-attention)',
+        sedError: 'var(--sed-error)',
+        btnPrimaryHover:
+          'color-mix(in srgb, var(--sed-ink) 86%, var(--sed-canvas))',
+
         newBgColor: 'var(--new-bgColor)',
         newBackdrop: 'var(--new-back-drop)',
         newSep: 'var(--new-sep)',
@@ -122,7 +137,8 @@ module.exports = {
         loginBg: 'url(/auth/bg-login.png)',
       },
       fontFamily: {
-        sans: ['Helvetica Neue'],
+        sans: ['var(--sed-font-text)'],
+        display: ['var(--sed-font-display)'],
       },
       animation: {
         fade: 'fadeOut 0.5s ease-in-out',

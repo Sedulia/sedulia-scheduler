@@ -2,7 +2,7 @@
 #
 # Lean by design, on GitHub's runners: pull_request only (never pull_request_target),
 # no secrets, a read only token, one job, a newer push cancels the older run, a hard timeout, and only the
-# three standalone jest configs. Every action is a GitHub owned action pinned by its full commit sha, so the
+# four standalone jest configs. Every action is a GitHub owned action pinned by its full commit sha, so the
 # repository can allow GitHub owned actions only. pnpm comes from corepack, at the version package.json names.
 name: Sedulia jest
 
@@ -60,6 +60,9 @@ jobs:
         run: node_modules/.bin/jest -c libraries/nestjs-libraries/jest.config.cjs --ci
         env:
           UPLOAD_DIRECTORY: ${{ runner.temp }}/uploads
+
+      - name: jest, orchestrator
+        run: node_modules/.bin/jest -c apps/orchestrator/jest.config.cjs --ci
 
       - name: jest, frontend
         run: node_modules/.bin/jest -c apps/frontend/jest.config.cjs --ci

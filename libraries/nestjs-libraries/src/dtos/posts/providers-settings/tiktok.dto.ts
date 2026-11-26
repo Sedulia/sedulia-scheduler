@@ -1,8 +1,36 @@
 import {
-  IsBoolean, ValidateIf, IsIn, IsString, MaxLength, IsOptional, IsDefined, IsNumber, Min, Max, ValidateNested
+  IsBoolean, Equals, ValidateIf, IsIn, IsString, MaxLength, IsOptional, IsDefined, IsNumber, Min, Max, ValidateNested,
+  Validate, ValidatorConstraint, ValidatorConstraintInterface, ValidationArguments
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { JSONSchema } from 'class-validator-jsonschema';
+
+// TikTok's Content Sharing Guidelines (https://developers.tiktok.com/docs/en/content-sharing-guidelines):
+// with commercial content disclosure on, one of "Your brand" and "Branded content" is required; and
+// branded content can never be private. The composer enforces both, the server enforces them too.
+@ValidatorConstraint({ name: 'tiktokDisclosureChosen', async: false })
+export class TikTokDisclosureChosen implements ValidatorConstraintInterface {
+  validate(_: unknown, args: ValidationArguments) {
+    const p = args.object as any;
+    if (p.disclose !== true || p.content_posting_method === 'UPLOAD') return true;
+    return p.brand_organic_toggle === true || p.brand_content_toggle === true;
+  }
+  defaultMessage() {
+    return 'You need to indicate if your content promotes yourself, a third party, or both';
+  }
+}
+
+@ValidatorConstraint({ name: 'tiktokBrandedNotPrivate', async: false })
+export class TikTokBrandedNotPrivate implements ValidatorConstraintInterface {
+  validate(_: unknown, args: ValidationArguments) {
+    const p = args.object as any;
+    if (p.content_posting_method !== 'DIRECT_POST') return true;
+    return !(p.brand_content_toggle === true && p.privacy_level === 'SELF_ONLY');
+  }
+  defaultMessage() {
+    return 'Branded content visibility cannot be set to private.';
+  }
+}
 
 export class TikTokMusic {
   @IsDefined()
@@ -131,11 +159,24 @@ export class TikTokDto {
   autoAddMusic: 'yes' | 'no';
 
   @IsBoolean()
+  @Validate(TikTokBrandedNotPrivate)
   @JSONSchema({
     description:
-      'Applied only when content_posting_method=DIRECT_POST. Ignored by TikTok on UPLOAD.',
+      'Applied only when content_posting_method=DIRECT_POST. Ignored by TikTok on UPLOAD. Branded content cannot be combined with privacy_level SELF_ONLY.',
   })
   brand_content_toggle: boolean;
+
+  // Content Disclosure Setting, off by default. When true, at least one of brand_organic_toggle
+  // (Your brand, labeled 'Promotional content') and brand_content_toggle (Branded content, labeled
+  // 'Paid partnership') must be true.
+  @IsBoolean()
+  @IsOptional()
+  @Validate(TikTokDisclosureChosen)
+  @JSONSchema({
+    description:
+      "Content disclosure setting, off by default. When true, brand_organic_toggle or brand_content_toggle must be true.",
+  })
+  disclose?: boolean;
 
   @IsBoolean()
   @IsOptional()
@@ -169,6 +210,19 @@ export class TikTokDto {
       'TikTok Business only, and only when content_posting_method=DIRECT_POST. Tags the post with a location (use the locationSearch function to find one).',
   })
   location?: TikTokLocation;
+
+  // Express consent from the account owner, on every post sent to TikTok (DIRECT_POST and UPLOAD alike).
+  // Never defaulted. Only the person who connected the channel can send a post, and the server stamps
+  // who gave this consent; an agent, an API key or a teammate cannot supply it for them.
+  @Equals(true, {
+    message:
+      'The account owner must confirm they reviewed the post and consent to send it to TikTok',
+  })
+  @JSONSchema({
+    description:
+      'Express consent of the TikTok account owner, true only when that person ticked it themselves in the composer. Required to send; has no default.',
+  })
+  gate2_consent: boolean;
 
   @IsIn(['DIRECT_POST', 'UPLOAD'])
   @IsString()

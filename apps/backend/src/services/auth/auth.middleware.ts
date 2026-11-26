@@ -72,6 +72,9 @@ export class AuthMiddleware implements NestMiddleware {
         if (loadImpersonate) {
           user = loadImpersonate.user;
           user.isSuperAdmin = true;
+          // a super admin acting as this user is not this user; the TikTok owner rule reads this
+          // flag and treats the session as staff.
+          (user as any).impersonating = true;
           delete user.password;
 
           // eslint-disable-next-line @typescript-eslint/ban-ts-comment

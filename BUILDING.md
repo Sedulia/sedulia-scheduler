@@ -7,8 +7,8 @@ changed against Postiz, with dates, is in `MODIFICATIONS.md`.
 
 ## What the build uses
 
-- Base: upstream Postiz `v2.25.3` (commit `a5affe62c74e39c1e7ac960d50d8418b807d532c`), which is this
-  commit's parent.
+- Base: upstream Postiz `v2.25.3` (commit `a5affe62c74e39c1e7ac960d50d8418b807d532c`). The history before this
+  commit is Postiz's own, unchanged.
 - `Dockerfile.dev` from this tree, unchanged from upstream. Its base image is `node:22.23.4-bookworm-slim`; it
   installs `pnpm@10.6.1` and `pm2` with npm, copies the whole tree (`COPY . /app`), runs `pnpm install` and
   `pnpm run build`, and starts nginx and the apps with `pnpm run pm2`.
@@ -29,8 +29,8 @@ docker build --platform linux/amd64 -f Dockerfile.dev \
   -t sedulia-social:<short commit> .
 ```
 
-For the tag `social-2026-11-13-1085b0f3fd9a` that is
-`--build-arg NEXT_PUBLIC_VERSION=1085b0f3fd9aa11d0634066542cc0db2a6d80607`, the value the deployed image
+For the tag `social-2026-11-25-0669e501e4e0` that is
+`--build-arg NEXT_PUBLIC_VERSION=0669e501e4e0ade8335b262b1cbcda17b4983fd2`, the value the deployed image
 carries.
 
 The deployed image was built from a tree that is this tag without `BUILDING.md`, `MODIFICATIONS.md` and the
@@ -43,7 +43,7 @@ Postiz needs PostgreSQL, Redis and Temporal beside the app. Upstream's `docker-c
 that whole set; to run this build, replace the `image:` of the `postiz` service with the image you built and
 set the environment below. The app listens on port 5000 inside the container (nginx in front of the frontend
 on 4200 and the backend on 3000). On every start the backend applies the database schema
-(`prisma db push`), which also adds the column this version introduces (see `MODIFICATIONS.md`).
+(`prisma db push`), which also adds the columns this version introduces (see `MODIFICATIONS.md`).
 
 ```bash
 docker compose -f docker-compose.yaml up -d

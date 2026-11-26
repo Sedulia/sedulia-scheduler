@@ -1,0 +1,30 @@
+{
+  "source": "docs/DESIGN-2026-11-15-sedulia-design-renewal.md section 4.3 (Direction A, Quiet Precision), ruled 2026-11-17",
+  "prefix": "sed",
+  "tokens": [
+    {"name": "canvas", "light": "#FBFBFA", "dark": "#101012", "role": "The page"},
+    {"name": "surface", "light": "#FFFFFF", "dark": "#1A1A1E", "role": "Selected rows, inspectors, forms"},
+    {"name": "subtle", "light": "#F2F2F0", "dark": "#242429", "role": "Grouping, the waiting callout"},
+    {"name": "ink", "light": "#131316", "dark": "#ECECEA", "role": "Text, filled buttons"},
+    {"name": "ink-2", "light": "#65656B", "dark": "#B4B4BC", "role": "Supporting text"},
+    {"name": "line", "light": "#E3E3E0", "dark": "#3B3B43", "role": "Dividers only"},
+    {"name": "edge", "light": "#8B8B91", "dark": "#71717C", "role": "Borders of inputs and buttons"},
+    {"name": "tap", "light": "#E11D2E", "dark": "#FF424D", "role": "The dot, the logo"},
+    {"name": "ok", "light": "#17643E", "dark": "#7DD3A8", "role": "Running, connected, available"},
+    {"name": "attention", "light": "#805B10", "dark": "#E6C46B", "role": "Needs you, partly done"},
+    {"name": "error", "light": "#B42332", "dark": "#FFB4BC", "role": "Did not finish, not sent"}
+  ],
+  "focus": {"color": "ink", "width": "2px", "offset": "2px", "role": "Keyboard focus on every surface"},
+  "contrast": [
+    {"fg": "ink", "bg": "canvas", "light": 17.9, "dark": 16.1},
+    {"fg": "ink-2", "bg": "canvas", "light": 5.6, "dark": 9.2},
+    {"fg": "ink-2", "bg": "subtle", "light": 5.2, "dark": 7.5},
+    {"fg": "line", "bg": "canvas", "light": 1.2},
+    {"fg": "edge", "bg": "surface", "light": 3.4, "dark": 3.6},
+    {"fg": "tap", "bg": "canvas", "light": 4.6, "dark": 5.6},
+    {"fg": "ok", "bg": "surface", "light": 7.2, "dark": 9.7},
+    {"fg": "attention", "bg": "surface", "light": 6.1, "dark": 10.3},
+    {"fg": "error", "bg": "surface", "light": 6.5, "dark": 10.3}
+  ],
+  "adopted": []
+}

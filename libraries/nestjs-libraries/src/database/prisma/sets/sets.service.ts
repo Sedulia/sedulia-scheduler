@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { SetsRepository } from '@gitroom/nestjs-libraries/database/prisma/sets/sets.repository';
+import { stripTikTokChoicesFromSet } from '@gitroom/nestjs-libraries/integrations/tiktok.owner.guard';
 import { SetsDto } from '@gitroom/nestjs-libraries/dtos/sets/sets.dto';
 
 @Injectable()
@@ -15,7 +16,11 @@ export class SetsService {
   }
 
   createSet(orgId: string, body: SetsDto) {
-    return this._setsRepository.createSet(orgId, body);
+    return this._setsRepository.createSet(orgId, {
+      ...body,
+      // a set never carries a TikTok owner's choices (privacy, interactions, disclosure, consent)
+      content: stripTikTokChoicesFromSet(body.content),
+    });
   }
 
   deleteSet(orgId: string, id: string) {

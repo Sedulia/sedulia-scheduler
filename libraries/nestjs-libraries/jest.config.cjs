@@ -22,6 +22,7 @@ module.exports = {
           experimentalDecorators: true,
           emitDecoratorMetadata: true,
           target: 'es2021',
+          isolatedModules: true,
         },
       },
     ],

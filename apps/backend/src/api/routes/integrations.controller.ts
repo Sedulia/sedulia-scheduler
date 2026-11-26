@@ -17,6 +17,7 @@ import { IntegrationFunctionDto } from '@gitroom/nestjs-libraries/dtos/integrati
 import { CheckPolicies } from '@gitroom/backend/services/auth/permissions/permissions.ability';
 import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { ApiTags } from '@nestjs/swagger';
+import { actorFromUser } from '@gitroom/nestjs-libraries/integrations/tiktok.owner.guard';
 import { GetUserFromRequest } from '@gitroom/nestjs-libraries/user/user.from.request';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
 import { IntegrationTimeDto } from '@gitroom/nestjs-libraries/dtos/integrations/integration.time.dto';
@@ -109,7 +110,10 @@ export class IntegrationsController {
   }
 
   @Get('/list')
-  async getIntegrationList(@GetOrgFromRequest() org: Organization) {
+  async getIntegrationList(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User
+  ) {
     return {
       integrations: await Promise.all(
         (
@@ -130,6 +134,11 @@ export class IntegrationsController {
             identifier: p.providerIdentifier,
             inBetweenSteps: p.inBetweenSteps,
             refreshNeeded: p.refreshNeeded,
+            // whether the signed in person connected this channel. For TikTok only that person
+            // can send posts to it; the composer shows everyone else a draft only notice.
+            connectedByMe:
+              !!p.connectedByUserId &&
+              p.connectedByUserId === actorFromUser(user as any).userId,
             isCustomFields: !!findIntegration.customFields,
             ...(findIntegration.customFields
               ? { customFields: await findIntegration.customFields() }
@@ -222,7 +231,8 @@ export class IntegrationsController {
     @Query('externalUrl') externalUrl: string,
     @Query('redirectUrl') redirectUrl: string,
     @Query('onboarding') onboarding: string,
-    @GetOrgFromRequest() org: Organization
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User
   ) {
     if (
       !this._integrationManager
@@ -271,6 +281,14 @@ export class IntegrationsController {
       }
 
       await ioRedis.set(`organization:${state}`, org.id, 'EX', 3600);
+      // who is connecting this channel. The callback has no session, so the person is carried
+      // by the same single use state as the organization. For TikTok this person becomes the only one
+      // who can send posts to the channel.
+      // A super admin impersonating a user records nobody: the owner is never borrowed.
+      const starter = actorFromUser(user as any).userId;
+      if (starter) {
+        await ioRedis.set(`user:${state}`, starter, 'EX', 3600);
+      }
       await ioRedis.set(`login:${state}`, codeVerifier, 'EX', 3600);
       await ioRedis.set(
         `external:${state}`,

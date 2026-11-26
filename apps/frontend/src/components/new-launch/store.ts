@@ -14,6 +14,17 @@ interface Values {
   media: { id: string; path: string; thumbnail?: string }[];
 }
 
+import {
+  isTikTokProvider,
+  stripOwnerChoices,
+} from '@gitroom/nestjs-libraries/integrations/tiktok.owner.guard';
+
+// Settings that start a composer form come from a set, the agent, or a post that is reopened. For a TikTok
+// channel the choices TikTok requires of the account owner (privacy, interactions, disclosure, method,
+// consent) never come along: the owner makes each one on this post, with nothing filled in for them.
+const seedSettings = (integration: { identifier?: string } | undefined, settings: any) =>
+  isTikTokProvider(integration?.identifier) ? stripOwnerChoices(settings) : settings;
+
 export interface Internal {
   integration: Integrations;
   integrationValue: Values[];
@@ -45,6 +56,9 @@ interface StoreState {
   locked: boolean;
   hide: boolean;
   setLocked: (locked: boolean) => void;
+  // why Publish stays disabled for a channel (TikTok's Content Sharing Guidelines), by integration id
+  publishBlocks: Record<string, string>;
+  setPublishBlock: (integrationId: string, reason: string | null) => void;
   integrations: Integrations[];
   selectedIntegrations: SelectedIntegrations[];
   global: Values[];
@@ -156,6 +170,7 @@ const initialState = {
   isCreateSet: false,
   current: 'global',
   locked: false,
+  publishBlocks: {} as Record<string, string>,
   hide: false,
   integrations: [] as Integrations[],
   selectedIntegrations: [] as SelectedIntegrations[],
@@ -203,7 +218,11 @@ export const useLaunchStore = create<StoreState>()((set) => ({
       return {
         selectedIntegrations: [
           ...state.selectedIntegrations,
-          { integration, settings, ref: createRef() },
+          {
+            integration,
+            settings: seedSettings(integration, settings),
+            ref: createRef(),
+          },
         ],
       };
     });
@@ -529,6 +548,19 @@ export const useLaunchStore = create<StoreState>()((set) => ({
     set((state) => ({
       tab: tab,
     })),
+  setPublishBlock: (integrationId: string, reason: string | null) =>
+    set((state) => {
+      if ((state.publishBlocks[integrationId] ?? null) === reason) {
+        return state;
+      }
+      const next = { ...state.publishBlocks };
+      if (reason) {
+        next[integrationId] = reason;
+      } else {
+        delete next[integrationId];
+      }
+      return { publishBlocks: next };
+    }),
   setLocked: (locked: boolean) =>
     set((state) => ({
       locked: locked,
@@ -566,7 +598,7 @@ export const useLaunchStore = create<StoreState>()((set) => ({
     set((state) => ({
       selectedIntegrations: params.map((p) => ({
         integration: p.selectedIntegrations,
-        settings: p.settings,
+        settings: seedSettings(p.selectedIntegrations, p.settings),
         ref: createRef(),
       })),
     })),

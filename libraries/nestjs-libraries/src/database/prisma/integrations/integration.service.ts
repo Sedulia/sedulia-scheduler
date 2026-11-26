@@ -112,7 +112,8 @@ export class IntegrationService {
     refresh?: string,
     timezone?: number,
     customInstanceDetails?: string,
-    loginId?: string
+    loginId?: string,
+    connectedByUserId?: string
   ) {
     const uploadedPicture = picture
       ? picture?.indexOf('imagedelivery.net') > -1
@@ -140,7 +141,8 @@ export class IntegrationService {
       refresh,
       timezone,
       customInstanceDetails,
-      loginId
+      loginId,
+      connectedByUserId
     );
   }
 

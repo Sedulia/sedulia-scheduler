@@ -29,7 +29,7 @@ import { Tool } from '@gitroom/nestjs-libraries/integrations/tool.decorator';
     'With content_posting_method=UPLOAD, TikTok ignores every setting except the title / post content. Never tell the user that video_made_with_ai, privacy_level, duet, stitch, comment, autoAddMusic, brand_content_toggle or brand_organic_toggle will be applied in UPLOAD mode - they are silently discarded. If the user asks for any of those settings, tell them it requires DIRECT_POST.',
     'video_made_with_ai, duet and stitch apply to video posts only. privacy_level and autoAddMusic apply to photo posts only - the TikTok Business API has no privacy field for video posts, so those settings are discarded when the attachment is a video.',
     'The music setting attaches a commercial music library track (found via the musicSearch function) to a video or photo post, and the location setting tags the post with a location (found via the locationSearch function). Both apply only with content_posting_method=DIRECT_POST. music.audio_volume / music.video_volume (0-100, default 50) apply to video posts only. For photos, autoAddMusic=yes attaches a RANDOM commercial music library track and overrides any music selection - use autoAddMusic=no when the user wants a specific track.',
-    'Media is pulled by TikTok from its URL, so the media must be uploaded to Postiz and the media domain must be a verified URL property of the TikTok Business app.',
+    'Media is pulled by TikTok from its URL, so the media must be uploaded to Sedulia Social and the media domain must be a verified URL property of the TikTok Business app.',
   ].join(' ')
 )
 export class TiktokBusinessProvider
@@ -309,6 +309,20 @@ export class TiktokBusinessProvider
       profile_image: information.data?.profile_image,
       username: information.data?.username,
     };
+  }
+
+  // The privacy level has no default value: the person who owns the account must have chosen it.
+  private requirePrivacyLevel(privacyLevel?: string) {
+    if (!privacyLevel) {
+      throw new BadBody(
+        'tiktok-privacy-level-required',
+        JSON.stringify({ privacy_level: privacyLevel }),
+        Buffer.from(JSON.stringify({ privacy_level: privacyLevel })),
+        'Select who can see this video before posting to TikTok.'
+      );
+    }
+
+    return privacyLevel;
   }
 
   async refreshToken(refreshToken: string): Promise<AuthTokenDetails> {
@@ -654,8 +668,10 @@ export class TiktokBusinessProvider
         ...(isDraft
           ? { is_draft: true }
           : {
-              privacy_level:
-                firstPost.settings.privacy_level || 'PUBLIC_TO_EVERYONE',
+              // no fallback: TikTok's guideline says the privacy level has no default value
+              privacy_level: this.requirePrivacyLevel(
+                firstPost.settings.privacy_level
+              ),
               disable_comment: !this.assetBoolean(firstPost.settings.comment),
               // TikTok's own recommended-music flag is only a fallback for
               // when no track could be picked from the trending list.

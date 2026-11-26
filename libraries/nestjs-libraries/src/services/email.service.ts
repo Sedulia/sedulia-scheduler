@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { emailTheme } from '@gitroom/nestjs-libraries/services/email.theme';
 import { EmailInterface } from '@gitroom/nestjs-libraries/emails/email.interface';
 import { ResendProvider } from '@gitroom/nestjs-libraries/emails/resend.provider';
 import { EmptyProvider } from '@gitroom/nestjs-libraries/emails/empty.provider';
@@ -72,54 +73,50 @@ export class EmailService {
       return;
     }
 
+    const c = emailTheme;
     const modifiedHtml = `
-    <div style="
-        background: linear-gradient(to bottom right, #e6f2ff, #f0e6ff);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 2rem;
-    ">
+    <div style="background: ${c.canvas}; padding: 32px 16px; font-family: ${c.fontText}; line-height: 1.55;">
+        <style>a { color: ${c.ink}; text-decoration: underline; }</style>
         <div style="
-            background-color: rgba(255, 255, 255, 0.9);
-            backdrop-filter: blur(4px);
-            border-radius: 0.5rem;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            background-color: ${c.surface};
+            border: 1px solid ${c.line};
+            border-radius: ${c.radiusPanel};
             max-width: 48rem;
-            width: 100%;
-            padding: 2rem;
+            margin: 0 auto;
+            padding: 32px;
         ">
             <h1 style="
-                font-size: 1.875rem;
+                font-family: ${c.fontDisplay};
+                font-size: 1.75rem;
                 font-weight: bold;
-                margin-bottom: 1.5rem;
+                letter-spacing: -0.03em;
+                line-height: 1.2;
+                margin: 0 0 24px 0;
                 text-align: left;
-                color: #1f2937;
+                color: ${c.ink};
             ">${subject}</h1>
-            
+
             <div style="
-                margin-bottom: 2rem;
-                color: #374151;
+                margin-bottom: 32px;
+                color: ${c.ink};
             ">
                 ${html}
             </div>
-            
+
             <div style="
-                display: flex;
-                align-items: center;
-                border-top: 1px solid #e5e7eb;
-                padding-top: 1.5rem;
+                border-top: 1px solid ${c.line};
+                padding-top: 24px;
             ">
-                <div>
-                    <h2 style="
-                        font-size: 1.25rem;
-                        font-weight: 600;
-                        color: #1f2937;
-                        margin: 0;
-                    ">${process.env.EMAIL_FROM_NAME}</h2>
-                    <div style="font-size: 12px">
-                      You can change your notification preferences in your <a href="${process.env.FRONTEND_URL}/settings">account settings.</a>
-                     </div>
+                <h2 style="
+                    font-family: ${c.fontDisplay};
+                    font-size: 1.25rem;
+                    font-weight: bold;
+                    letter-spacing: -0.03em;
+                    color: ${c.ink};
+                    margin: 0;
+                ">${process.env.EMAIL_FROM_NAME}</h2>
+                <div style="font-size: 14px; color: ${c["ink-2"]}; margin-top: 4px;">
+                  You can change your notification preferences in your <a href="${process.env.FRONTEND_URL}/settings" style="color: ${c.ink};">account settings.</a>
                 </div>
             </div>
         </div>

@@ -5,8 +5,11 @@ import {
   HttpException,
   Param,
   Post,
+  Req,
   UseFilters,
 } from '@nestjs/common';
+import { Request } from 'express';
+import { isTikTokProvider } from '@gitroom/nestjs-libraries/integrations/tiktok.owner.guard';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import { ConnectIntegrationDto } from '@gitroom/nestjs-libraries/dtos/integrations/connect.integration.dto';
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
@@ -45,7 +48,8 @@ export class NoAuthIntegrationsController {
   @UseFilters(new NotEnoughScopesFilter())
   async connectSocialMedia(
     @Param('integration') integration: string,
-    @Body() body: ConnectIntegrationDto
+    @Body() body: ConnectIntegrationDto,
+    @Req() req: Request
   ) {
     if (
       !this._integrationManager
@@ -70,6 +74,33 @@ export class NoAuthIntegrationsController {
     }
 
     const organization = await ioRedis.get(`organization:${body.state}`);
+    const startedByUserId =
+      (await ioRedis.get(`user:${body.state}`)) || undefined;
+    await ioRedis.del(`user:${body.state}`);
+    // for TikTok the owner is the person who completes the connection, and it must be the person
+    // who started it. A link started by one person and finished by another (a forwarded authorize link)
+    // would otherwise make the starter the owner. The session is read from the same cookie the app uses.
+    let connectedByUserId = startedByUserId;
+    if (isTikTokProvider(integration)) {
+      let completedBy: string | undefined;
+      try {
+        const auth = (req.headers.auth as string) || req.cookies?.auth;
+        const payload = auth ? (AuthService.verifyJWT(auth) as any) : undefined;
+        completedBy =
+          typeof payload?.id === 'string' ? payload.id : undefined;
+      } catch (err) {
+        completedBy = undefined;
+      }
+      if (startedByUserId && completedBy !== startedByUserId) {
+        throw new HttpException(
+          'Connect a TikTok account while signed in as the person who started the connection. The person who connects the account is the only one who can send posts to it.',
+          403
+        );
+      }
+      if (req.cookies?.impersonate || req.headers.impersonate) {
+        connectedByUserId = undefined;
+      }
+    }
     if (!organization) {
       throw new Error('Organization not found');
     }
@@ -274,7 +305,8 @@ export class NoAuthIntegrationsController {
               Buffer.from(body.code, 'base64').toString()
             )
           : undefined,
-        reconnectLoginId
+        reconnectLoginId,
+        connectedByUserId
       );
 
     this._refreshIntegrationService

@@ -617,7 +617,14 @@ export class PostsRepository {
     keepGroup = false,
     // Shared by the posts saved together for several channels, so opening one
     // of them in the editor brings the others.
-    batchId?: string
+    batchId?: string,
+    // TikTok only: who approved this post and who it waits for. Written on every row of the
+    // post, so a write by anyone else replaces (clears) an earlier approval.
+    ownerStamp?: {
+      approvedByUserId: string | null;
+      approvedAt: Date | null;
+      waitingForUserId: string | null;
+    }
   ) {
     const posts: Post[] = [];
     const uuid = uuidv4();
@@ -687,6 +694,7 @@ export class PostsRepository {
             }),
         image: JSON.stringify(value.image),
         settings: JSON.stringify(body.settings),
+        ...(ownerStamp ? ownerStamp : {}),
         organization: {
           connect: {
             id: orgId,

@@ -10,6 +10,10 @@ import {
   NotificationType,
 } from '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service';
 import { Integration, Post, State } from '@prisma/client';
+import {
+  isTikTokProvider as isTikTokProviderName,
+  queueMayPublish,
+} from '@gitroom/nestjs-libraries/integrations/tiktok.owner.guard';
 import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 import { AuthTokenDetails } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
@@ -344,6 +348,38 @@ export class PostActivity {
     );
   }
 
+  private async assertTikTokOwnerApproved(
+    integration: Integration,
+    posts: Post[]
+  ) {
+    if (!isTikTokProviderName(integration.providerIdentifier)) {
+      return;
+    }
+    const freshIntegration = await this._integrationService.getIntegrationById(
+      integration.organizationId,
+      integration.id
+    );
+    const root = posts?.[0]
+      ? await this._postService.getPostById(
+          posts[0].id,
+          integration.organizationId
+        )
+      : undefined;
+    const verdict = queueMayPublish(
+      freshIntegration?.providerIdentifier,
+      freshIntegration?.connectedByUserId,
+      root || undefined
+    );
+    if (!verdict.ok) {
+      throw new BadBody(
+        integration.providerIdentifier,
+        JSON.stringify({}),
+        Buffer.from('{}'),
+        verdict.reason
+      );
+    }
+  }
+
   private async postSocialBody(
     integration: Integration,
     posts: Post[],
@@ -353,6 +389,11 @@ export class PostActivity {
     // Providers that go through this.fetch overwrite these with the exact URL;
     // the ones on their own HTTP client (x, youtube, bluesky) are still
     // narrowed down to the step they hung on.
+    // the last check before anything goes to TikTok: whatever route put this post in the queue
+    // (the dashboard, the API, an agent, autopost, a stale workflow), it is sent only if the person who
+    // connected the channel approved exactly what is stored. Read fresh, never from the workflow's copy.
+    await this.assertTikTokOwnerApproved(integration, posts);
+
     setHeartbeatDetails('subscription lookup');
     if (process.env.STRIPE_SECRET_KEY) {
       const subscription = await this._subscriptionService.getSubscription(

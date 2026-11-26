@@ -1,3 +1,4 @@
+import { DashboardFunction } from '@gitroom/nestjs-libraries/integrations/dashboard.function.decorator';
 import {
   AnalyticsData,
   AuthTokenDetails,
@@ -239,7 +240,7 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
       return {
         type: 'bad-body' as const,
         value:
-          'You have to upload the picture/video to Postiz when sending a URL',
+          'You have to upload the picture/video to Sedulia Social when sending a URL',
       };
     }
 
@@ -421,6 +422,7 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
   // hardcoded list: "your app must invoke the API and use the latest creator information returned
   // to display the account's available privacy level options and video/photo interaction settings"
   // (Query Creator Info). Exposed as a provider function so the composer can call it on render.
+  @DashboardFunction()
   async creatorInfo(accessToken: string) {
     const { data } = await (
       await fetch(

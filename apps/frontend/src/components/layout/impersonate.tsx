@@ -669,7 +669,7 @@ const AddAnnouncementModal: FC<{ close: () => void }> = ({ close }) => {
             <div
               key={opt.value}
               onClick={() => setColor(opt.value)}
-              className={`flex-1 text-center py-[8px] rounded-[8px] text-white text-[13px] cursor-pointer transition-opacity ${opt.className} ${
+              className={`flex-1 text-center py-[8px] rounded-[8px] text-textColor text-[13px] cursor-pointer transition-opacity ${opt.className} ${
                 color === opt.value ? 'opacity-100 ring-2 ring-white' : 'opacity-40'
               }`}
             >
@@ -791,7 +791,7 @@ const AddTeamMember = () => {
 
   return (
     <div
-      className="px-[10px] rounded-[4px] bg-teal-700 text-white cursor-pointer whitespace-nowrap"
+      className="px-[10px] rounded-[4px] bg-teal-700 text-textColor cursor-pointer whitespace-nowrap"
       onClick={handleClick}
     >
       {t('add_team_member', 'Add Team Member')}
@@ -821,7 +821,7 @@ const ViewStats = () => {
   }, []);
   return (
     <div
-      className="px-[10px] rounded-[4px] bg-purple-700 text-white cursor-pointer whitespace-nowrap"
+      className="px-[10px] rounded-[4px] bg-purple-700 text-textColor cursor-pointer whitespace-nowrap"
       onClick={handleClick}
     >
       {t('view_stats', 'View Stats')}
@@ -843,7 +843,7 @@ const ImportDebugPost = () => {
 
   return (
     <div
-      className="px-[10px] rounded-[4px] bg-yellow-600 text-white cursor-pointer whitespace-nowrap"
+      className="px-[10px] rounded-[4px] bg-yellow-600 text-textColor cursor-pointer whitespace-nowrap"
       onClick={handleClick}
     >
       {t('import_debug_post', 'Import Debug Post')}
@@ -1073,7 +1073,7 @@ export const Impersonate = () => {
   }, [data]);
   return (
     <div>
-      <div className="bg-forth h-[52px] mobile:h-auto mobile:py-[8px] mobile:px-[8px] flex justify-center items-center border-input border rounded-[8px] text-white">
+      <div className="bg-forth h-[52px] mobile:h-auto mobile:py-[8px] mobile:px-[8px] flex justify-center items-center border-input border rounded-[8px] text-textColor">
         <div
           className={`relative flex flex-col ${
             user?.impersonate ? 'w-full px-[20px] mobile:px-0' : 'w-[600px] mobile:w-full'

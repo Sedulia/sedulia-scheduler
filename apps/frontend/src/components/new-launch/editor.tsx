@@ -430,7 +430,7 @@ export const EditorWrapper: FC<{
           onClick={goBackToGlobal}
         >
           <div className="flex gap-[6px] items-center mobile:hidden">
-            <div className="w-[8px] h-[8px] rounded-full bg-[#FC69FF]" />
+            <div className="w-[8px] h-[8px] rounded-full bg-btnPrimary" />
             <div className="text-[14px] font-[600]">
               {t('editing_a_specific_network', 'Editing a Specific Network')}
             </div>
@@ -471,7 +471,7 @@ export const EditorWrapper: FC<{
               </div>
               <div className="w-[54px] h-[54px] rounded-full bg-newSettings opacity-80 mobile:bg-newBgColorInner mobile:opacity-100" />
             </div>
-            <div className="text-[14px] font-[600] text-white mobile:text-textColor">
+            <div className="text-[14px] font-[600] text-textColor mobile:text-textColor">
               {t(
                 'cant_edit_networks_when_creating_set',
                 "You can't edit networks when creating a set"
@@ -496,14 +496,14 @@ export const EditorWrapper: FC<{
               </div>
               <div className="w-[54px] h-[54px] rounded-full bg-newSettings opacity-80 mobile:bg-newBgColorInner mobile:opacity-100" />
             </div>
-            <div className="text-[14px] font-[600] text-white mobile:text-textColor">
+            <div className="text-[14px] font-[600] text-textColor mobile:text-textColor">
               {t(
                 'click_to_exit_global_editing',
                 'Click this button to exit global editing and customize the post for this channel'
               )}
             </div>
             <div>
-              <div className="text-white rounded-[8px] h-[44px] px-[20px] bg-[#D82D7E] cursor-pointer flex justify-center items-center">
+              <div className="text-white rounded-[8px] h-[44px] px-[20px] bg-btnPrimary cursor-pointer flex justify-center items-center">
                 {t('edit_content', 'Edit content')}
               </div>
             </div>
@@ -589,7 +589,7 @@ export const EditorWrapper: FC<{
                       'delete_post_tooltip',
                       'Delete Post'
                     )}
-                    className="cursor-pointer text-[#FF3F3F]"
+                    className="cursor-pointer text-sedError"
                   />
                 )}
                 {index > 0 && (

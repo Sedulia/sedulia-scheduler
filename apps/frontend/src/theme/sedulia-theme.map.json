@@ -1,0 +1,322 @@
+{
+ "_note": "Each variable maps to a token name (from sedulia-tokens.json), rgb:<token> (space separated channels), var(...) or a literal. Pairs {light,dark} when the mode differs. Social platform preview colors stay literal on purpose: they imitate the platform.",
+ "vars": {
+  "--new-back-drop": {
+   "light": "ink",
+   "dark": "canvas"
+  },
+  "--new-settings": "subtle",
+  "--new-border": "line",
+  "--new-bgColor": "canvas",
+  "--new-bgColorInner": "surface",
+  "--new-sep": "line",
+  "--new-bgLineColor": "line",
+  "--new-textItemFocused": "ink",
+  "--new-textItemBlur": "ink-2",
+  "--new-boxFocused": "subtle",
+  "--new-textColor": "rgb:ink",
+  "--new-blockSeparator": "line",
+  "--new-btn-simple": "subtle",
+  "--new-btn-text": "ink",
+  "--new-btn-primary": "ink",
+  "--new-ai-btn": "ink",
+  "--new-box-hover": "subtle",
+  "--new-table-border": "line",
+  "--new-table-header": "subtle",
+  "--new-table-text": "ink-2",
+  "--new-table-text-focused": "ink",
+  "--new-small-strips": {
+   "light": "ink",
+   "dark": "surface"
+  },
+  "--new-big-strips": "subtle",
+  "--new-col-color": "subtle",
+  "--new-menu-dots": "ink-2",
+  "--new-menu-hover": "ink",
+  "--menu-shadow": {
+   "light": "0 8px 30px 0 rgb(19 19 22 / 0.12)",
+   "dark": "0 8px 30px 0 rgb(0 0 0 / 0.5)"
+  },
+  "--popup-color": {
+   "light": "rgb(19 19 22 / 0.35)",
+   "dark": "rgb(0 0 0 / 0.6)"
+  },
+  "--border-preview": "line",
+  "--preview-box-shadow": {
+   "light": "0 8px 30px 0 rgb(19 19 22 / 0.08)",
+   "dark": "none"
+  },
+  "--linkedin-border": {
+   "light": "#e9e5df",
+   "dark": "#2e3438"
+  },
+  "--linkedin-bg": {
+   "light": "#fff",
+   "dark": "#1b1f23"
+  },
+  "--linkedin-text": {
+   "light": "#707070",
+   "dark": "#c6c7c8"
+  },
+  "--facebook-bg": {
+   "light": "#fff",
+   "dark": "#242526"
+  },
+  "--facebook-bg-comment": {
+   "light": "#f6f6f6",
+   "dark": "#333334"
+  },
+  "--instagram-bg": {
+   "light": "#fff",
+   "dark": "#0b1014"
+  },
+  "--tiktok-item-bg": "subtle",
+  "--tiktok-item-icon-bg": "ink-2",
+  "--youtube-bg": {
+   "light": "#FFF",
+   "dark": "#0F0F0F"
+  },
+  "--youtube-button": {
+   "light": "#000",
+   "dark": "#F1F1F1"
+  },
+  "--youtube-action-color": {
+   "light": "#F1F1F1",
+   "dark": "#272727"
+  },
+  "--youtube-svg-border": {
+   "light": "#1A1A1A",
+   "dark": "#A0A0A0"
+  },
+  "--color-primary": "canvas",
+  "--color-secondary": "surface",
+  "--color-text": "ink",
+  "--color-third": "surface",
+  "--color-forth": "ink",
+  "--color-fifth": "var(--new-bgLineColor)",
+  "--color-sixth": "var(--new-table-header)",
+  "--color-seventh": "ink",
+  "--color-gray": "ink-2",
+  "--color-input": "var(--new-table-header)",
+  "--color-input-text": "ink-2",
+  "--color-table-border": {
+   "light": "subtle",
+   "dark": "var(--new-table-border)"
+  },
+  "--color-custom1": {
+   "light": "ink",
+   "dark": "line"
+  },
+  "--color-custom2": {
+   "light": "subtle",
+   "dark": "subtle"
+  },
+  "--color-custom3": {
+   "light": "surface",
+   "dark": "surface"
+  },
+  "--color-custom4": {
+   "light": "edge",
+   "dark": "ink-2"
+  },
+  "--color-custom5": {
+   "light": "subtle",
+   "dark": "ink"
+  },
+  "--color-custom6": "var(--new-bgLineColor)",
+  "--color-custom7": {
+   "light": "edge",
+   "dark": "ink-2"
+  },
+  "--color-custom8": "var(--new-btn-simple)",
+  "--color-custom9": {
+   "light": "ink",
+   "dark": "line"
+  },
+  "--color-custom10": {
+   "light": "#e4b895",
+   "dark": "#e4b895"
+  },
+  "--color-custom11": {
+   "light": "edge",
+   "dark": "ink"
+  },
+  "--color-custom12": {
+   "light": "line",
+   "dark": "ink"
+  },
+  "--color-custom13": "attention",
+  "--color-custom14": {
+   "light": "edge",
+   "dark": "edge"
+  },
+  "--color-custom15": {
+   "light": "ink",
+   "dark": "canvas"
+  },
+  "--color-custom16": {
+   "light": "ink",
+   "dark": "surface"
+  },
+  "--color-custom17": {
+   "light": "ink",
+   "dark": "ink"
+  },
+  "--color-custom18": {
+   "light": "ink",
+   "dark": "ink-2"
+  },
+  "--color-custom19": "error",
+  "--color-custom20": {
+   "light": "subtle",
+   "dark": "surface"
+  },
+  "--color-custom21": {
+   "light": "ink-2",
+   "dark": "edge"
+  },
+  "--color-custom22": "error",
+  "--color-custom23": {
+   "light": "subtle",
+   "dark": "canvas"
+  },
+  "--color-custom24": "attention",
+  "--color-custom25": {
+   "light": "#2e3336",
+   "dark": "#2e3336"
+  },
+  "--color-custom26": {
+   "light": "#1d9bf0",
+   "dark": "#1d9bf0"
+  },
+  "--color-custom27": {
+   "light": "#71767b",
+   "dark": "#71767b"
+  },
+  "--color-custom28": {
+   "light": "edge",
+   "dark": "ink"
+  },
+  "--color-custom29": {
+   "light": "ink",
+   "dark": "line"
+  },
+  "--color-custom30": {
+   "light": "subtle",
+   "dark": "edge"
+  },
+  "--color-custom31": {
+   "light": "line",
+   "dark": "surface"
+  },
+  "--color-custom32": {
+   "light": "ink",
+   "dark": "surface"
+  },
+  "--color-custom33": {
+   "light": "subtle",
+   "dark": "ink"
+  },
+  "--color-custom34": {
+   "light": "ink",
+   "dark": "line"
+  },
+  "--color-custom35": {
+   "light": "ink",
+   "dark": "subtle"
+  },
+  "--color-custom36": {
+   "light": "ink-2",
+   "dark": "edge"
+  },
+  "--color-custom37": {
+   "light": "ink",
+   "dark": "canvas"
+  },
+  "--color-custom38": {
+   "light": "line",
+   "dark": "ink"
+  },
+  "--color-custom39": {
+   "light": "ink",
+   "dark": "ink"
+  },
+  "--color-custom40": {
+   "light": "surface",
+   "dark": "canvas"
+  },
+  "--color-custom41": {
+   "light": "line",
+   "dark": "ink"
+  },
+  "--color-custom42": "ok",
+  "--color-custom43": {
+   "light": "ink-2",
+   "dark": "edge"
+  },
+  "--color-custom44": {
+   "light": "ink",
+   "dark": "line"
+  },
+  "--color-custom45": {
+   "light": "edge",
+   "dark": "ink-2"
+  },
+  "--color-custom46": {
+   "light": "#658dac",
+   "dark": "#658dac"
+  },
+  "--color-custom47": {
+   "light": "ink",
+   "dark": "subtle"
+  },
+  "--color-custom48": {
+   "light": "surface",
+   "dark": "canvas"
+  },
+  "--color-custom49": {
+   "light": "ink",
+   "dark": "canvas"
+  },
+  "--color-custom50": {
+   "light": "ink",
+   "dark": "line"
+  },
+  "--color-custom51": {
+   "light": "edge",
+   "dark": "ink-2"
+  },
+  "--color-custom52": {
+   "light": "subtle",
+   "dark": "ink"
+  },
+  "--color-custom53": {
+   "light": "edge",
+   "dark": "ink-2"
+  },
+  "--color-custom54": {
+   "light": "edge",
+   "dark": "ink"
+  },
+  "--color-custom55": {
+   "light": "line",
+   "dark": "subtle"
+  },
+  "--color-modalCustom": {
+   "light": "transparent",
+   "dark": "canvas"
+  }
+ },
+ "type": {
+  "display": "\"Helvetica Neue\", Helvetica, Arial, sans-serif",
+  "text": "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+  "source": "docs/DESIGN-2026-11-15-sedulia-design-renewal.md section 4.3, Type"
+ },
+ "radius": {
+  "small": "8px",
+  "control": "12px",
+  "row": "16px",
+  "panel": "24px",
+  "source": "docs/DESIGN-2026-11-15-sedulia-design-renewal.md section 4.3, Geometry"
+ }
+}

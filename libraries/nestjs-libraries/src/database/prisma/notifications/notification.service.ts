@@ -85,6 +85,22 @@ export class NotificationService {
     await this.sendEmailsToOrg(orgId, subject, message, type);
   }
 
+  // a notice for one person, not the whole workspace: an email to them alone and a line in the
+  // workspace's notifications.
+  async notifyOneUser(
+    orgId: string,
+    userId: string,
+    subject: string,
+    message: string
+  ) {
+    await this._notificationRepository.createNotification(orgId, message);
+    const userOrg = await this._organizationRepository.getAllUsersOrgs(orgId);
+    const target = (userOrg?.users || []).find((u) => u.user.id === userId);
+    if (target?.user?.email) {
+      await this.sendEmail(target.user.email, subject, message);
+    }
+  }
+
   async sendEmailsToOrg(
     orgId: string,
     subject: string,

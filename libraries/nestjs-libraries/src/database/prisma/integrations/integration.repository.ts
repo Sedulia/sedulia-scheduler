@@ -340,7 +340,11 @@ export class IntegrationRepository {
     customInstanceDetails?: string,
     // the login that made this connect, given for a Facebook or Instagram reconnect so the row names the
     // person whose token it now holds (Meta's deletion callbacks find a user's channels by it)
-    loginId?: string
+    loginId?: string,
+    // the signed in user who connected this channel. Recorded on a new channel, on a channel
+    // that has no owner yet, and on a deleted channel that is connected again; a live channel keeps
+    // its owner when somebody else reconnects it.
+    connectedByUserId?: string
   ) {
     const postTimes = timezone
       ? {
@@ -360,6 +364,18 @@ export class IntegrationRepository {
           })
         )?.picture
       : undefined;
+
+    const previousOwner = connectedByUserId
+      ? await this._integration.model.integration.findFirst({
+          where: { organizationId: org, internalId },
+          select: { connectedByUserId: true, deletedAt: true },
+        })
+      : undefined;
+    const takesOwnership =
+      !!connectedByUserId &&
+      (!previousOwner ||
+        !previousOwner.connectedByUserId ||
+        !!previousOwner.deletedAt);
 
     const upsert = await this._integration.model.integration.upsert({
       where: {
@@ -385,6 +401,7 @@ export class IntegrationRepository {
         organizationId: org,
         refreshNeeded: false,
         rootInternalId: internalId,
+        ...(connectedByUserId ? { connectedByUserId } : {}),
         ...(customInstanceDetails ? { customInstanceDetails } : {}),
         additionalSettings: additionalSettings
           ? JSON.stringify(additionalSettings)
@@ -415,6 +432,7 @@ export class IntegrationRepository {
         deletedAt: null,
         refreshNeeded: false,
         ...(loginId ? { rootInternalId: loginId } : {}),
+        ...(takesOwnership ? { connectedByUserId } : {}),
       },
     });
 
