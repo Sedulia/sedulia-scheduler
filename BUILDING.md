@@ -29,8 +29,8 @@ docker build --platform linux/amd64 -f Dockerfile.dev \
   -t sedulia-social:<short commit> .
 ```
 
-For the tag `social-2026-11-25-0669e501e4e0` that is
-`--build-arg NEXT_PUBLIC_VERSION=0669e501e4e0ade8335b262b1cbcda17b4983fd2`, the value the deployed image
+For the tag `social-2026-12-10-f9ca4976daf8` that is
+`--build-arg NEXT_PUBLIC_VERSION=f9ca4976daf8aeb7a837d2ce59cd4fe991d23934`, the value the deployed image
 carries.
 
 The deployed image was built from a tree that is this tag without `BUILDING.md`, `MODIFICATIONS.md` and the

@@ -251,6 +251,11 @@ export class OAuthRepository {
                 isLifetime: true,
               },
             },
+            // who may hold an app's token here, as the memberships stand now
+            users: {
+              where: { role: { in: ['SUPERADMIN', 'ADMIN'] }, disabled: false },
+              select: { userId: true, role: true },
+            },
           },
         },
         user: {

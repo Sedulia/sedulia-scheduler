@@ -1,4 +1,4 @@
-// A small in-memory stand-in for the Prisma client, for the retention tests only. It is not a mock that
+// A small in-memory stand-in for the Prisma client, for the retention and provisioning tests. It is not a mock that
 // returns canned answers: it keeps rows, evaluates the where clauses the retention code uses, and enforces
 // the foreign keys the real schema has, so a delete in the wrong order fails here the way it would in Postgres.
 // It never runs `prisma generate` or touches a database.
@@ -77,9 +77,32 @@ export const TABLES = [
   'clippingClip',
   'oAuthApp',
   'oAuthAuthorization',
+  'franchise',
+  'franchiseApprover',
 ] as const;
 
 export type TableName = (typeof TABLES)[number];
+
+// the unique keys create and createMany enforce, as the schema declares them
+const UNIQUE: Record<string, string[][]> = {
+  organization: [['externalRef']],
+  user: [['email', 'providerName']],
+  userOrganization: [['userId', 'organizationId']],
+  franchise: [['externalRef']],
+  franchiseApprover: [['franchiseId', 'userId']],
+};
+
+// the column defaults the code under test relies on
+const DEFAULTS: Record<string, Row> = {
+  organization: { deletedAt: null, franchiseId: null },
+  user: { deletedAt: null },
+  userOrganization: { disabled: false, role: 'USER' },
+  franchise: {
+    locationNeedsFranchisor: true,
+    franchisorNeedsLocation: false,
+    locationMayPost: true,
+  },
+};
 
 const ops = ['lt', 'lte', 'gt', 'gte', 'in', 'not', 'equals'];
 
@@ -89,6 +112,8 @@ export class FakePrisma {
   writes: { table: string; op: string; where?: any; data?: any }[] = [];
   // the options of every interactive transaction (Prisma's default timeout is 5 seconds)
   transactionOptions: any[] = [];
+  // keeps created ids distinct across deletes
+  private made = 0;
   [key: string]: any;
 
   constructor(seed: Partial<Record<TableName, Row[]>> = {}) {
@@ -155,7 +180,51 @@ export class FakePrisma {
           .map((k) => [k, row[k]])
       );
     };
+    const clashes = (data: Row) =>
+      (UNIQUE[table] || []).some((key) =>
+        rows().some((r) => key.every((k) => data[k] != null && r[k] === data[k]))
+      );
+    const insert = (data: Row) => {
+      const made = { id: `${table}-${rows().length + 1}-${++this.made}`, ...DEFAULTS[table], ...data };
+      rows().push(made);
+      return made;
+    };
     return {
+      findUnique: async ({ where, select }: any) => {
+        const found = rows().find((r) => this.match(table, r, where));
+        return found ? project(found, select) : null;
+      },
+      create: async ({ data, select }: any) => {
+        if (clashes(data)) {
+          throw Object.assign(new Error(`P2002 ${table}: unique constraint`), { code: 'P2002' });
+        }
+        this.writes.push({ table, op: 'create', data });
+        return project(insert(data), select);
+      },
+      createMany: async ({ data, skipDuplicates }: any) => {
+        let count = 0;
+        for (const row of data) {
+          if (clashes(row)) {
+            if (skipDuplicates) {
+              continue;
+            }
+            throw Object.assign(new Error(`P2002 ${table}: unique constraint`), { code: 'P2002' });
+          }
+          insert(row);
+          count++;
+        }
+        this.writes.push({ table, op: 'createMany', data });
+        return { count };
+      },
+      delete: async ({ where }: any) => {
+        const found = rows().find((r) => this.match(table, r, where.userId_organizationId || where));
+        if (!found) {
+          throw new Error(`P2025 ${table}: record to delete not found`);
+        }
+        this.writes.push({ table, op: 'delete', where });
+        this.data[table] = rows().filter((r) => r !== found);
+        return { ...found };
+      },
       findMany: async ({ where, select }: any = {}) =>
         rows()
           .filter((r) => this.match(table, r, where))
@@ -233,6 +302,9 @@ function reviveDates(row: Row): Row {
 }
 
 function matchValue(value: any, cond: any): boolean {
+  if (cond && typeof cond === 'object' && cond.mode === 'insensitive') {
+    return typeof value === 'string' && value.toLowerCase() === String(cond.equals).toLowerCase();
+  }
   const isOperator =
     cond !== null &&
     typeof cond === 'object' &&

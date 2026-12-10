@@ -1,3 +1,4 @@
+import { isWorkspaceAdmin } from '@gitroom/nestjs-libraries/database/prisma/organizations/workspace.roles';
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { OAuthRepository } from '@gitroom/nestjs-libraries/database/prisma/oauth/oauth.repository';
 import { CreateOAuthAppDto } from '@gitroom/nestjs-libraries/dtos/oauth/create-oauth-app.dto';
@@ -767,7 +768,22 @@ export class OAuthService {
 
   async getOrgByOAuthToken(token: string) {
     const encrypted = AuthService.fixedEncryption(token);
-    return this._oauthRepository.findByAccessToken(encrypted);
+    const authorization = await this._oauthRepository.findByAccessToken(encrypted);
+    if (!authorization) {
+      return authorization;
+    }
+    // A token acts only while the person who approved it is an admin or the owner of the workspace, one
+    // approved earlier included. In a franchise's location workspace only the owner's tokens act.
+    const approver = authorization.organization?.users?.find(
+      (member) => member.userId === authorization.userId
+    );
+    if (
+      !isWorkspaceAdmin(approver?.role) ||
+      (authorization.organization.franchiseId && approver!.role !== 'SUPERADMIN')
+    ) {
+      return null;
+    }
+    return authorization;
   }
 
   async getUserInfo(authorization?: string) {

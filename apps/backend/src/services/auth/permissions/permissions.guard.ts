@@ -1,4 +1,9 @@
-import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import {
   AppAbility,
@@ -10,7 +15,10 @@ import {
 } from '@gitroom/backend/services/auth/permissions/permissions.ability';
 import { Organization } from '@prisma/client';
 import { Request } from 'express';
-import { SubscriptionException } from './permission.exception.class';
+import {
+  Sections,
+  SubscriptionException,
+} from './permission.exception.class';
 
 @Injectable()
 export class PoliciesGuard implements CanActivate {
@@ -49,10 +57,16 @@ export class PoliciesGuard implements CanActivate {
     // @ts-ignore
     const ability = await this._authorizationService.check(org.id, org.createdAt, org.users[0].role, policyHandlers, refreshChannelId);
 
-    const item = policyHandlers.find(
+    const refused = policyHandlers.filter(
       (handler) => !this.execPolicyHandler(handler, ability)
     );
 
+    // a role refusal is not a plan limit: 402 would offer the person a payment page
+    if (refused.some(([, section]) => section === Sections.ADMIN)) {
+      throw new ForbiddenException('Only a workspace admin can do this');
+    }
+
+    const [item] = refused;
     if (item) {
       throw new SubscriptionException({
         section: item[1],

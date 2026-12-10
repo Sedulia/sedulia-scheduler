@@ -12,6 +12,7 @@ import { PublicIntegrationsController } from '@gitroom/backend/public-api/routes
 import { PublicAuthMiddleware } from '@gitroom/backend/services/auth/public.auth.middleware';
 import { SuperAdminGuard } from '@gitroom/backend/services/auth/super.admin.guard';
 import { ProvisioningController } from '@gitroom/backend/public-api/provisioning/provisioning.controller';
+import { FranchiseController } from '@gitroom/backend/public-api/provisioning/franchise.controller';
 import { ProvisioningRepository } from '@gitroom/nestjs-libraries/database/prisma/organizations/provisioning.repository';
 import { ProvisioningService } from '@gitroom/nestjs-libraries/database/prisma/organizations/provisioning.service';
 
@@ -20,7 +21,7 @@ const authenticatedController = [PublicIntegrationsController];
   imports: [UploadModule],
   controllers: process.env.MCP_ONLY
     ? []
-    : [...authenticatedController, ProvisioningController],
+    : [...authenticatedController, ProvisioningController, FranchiseController],
   providers: [
     AuthService,
     StripeService,

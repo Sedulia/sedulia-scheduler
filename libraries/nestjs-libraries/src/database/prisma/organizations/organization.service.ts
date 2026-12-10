@@ -1,5 +1,5 @@
 import { CreateOrgUserDto } from '@gitroom/nestjs-libraries/dtos/auth/create.org.user.dto';
-import { HttpException, Injectable } from '@nestjs/common';
+import { ForbiddenException, HttpException, Injectable } from '@nestjs/common';
 import { OrganizationRepository } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.repository';
 import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service';
 import { AddTeamMemberDto } from '@gitroom/nestjs-libraries/dtos/settings/add.team.member.dto';
@@ -9,7 +9,28 @@ import { AuthService } from '@gitroom/helpers/auth/auth.service';
 import dayjs from 'dayjs';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import { Organization, ShortLinkPreference, User } from '@prisma/client';
+import { isWorkspaceAdmin } from '@gitroom/nestjs-libraries/database/prisma/organizations/workspace.roles';
 import { AutopostService } from '@gitroom/nestjs-libraries/database/prisma/autopost/autopost.service';
+
+export const assertWorkspaceAdmin = (org: unknown) => {
+  if (!isWorkspaceAdmin((org as { users?: { role?: string }[] })?.users?.[0]?.role)) {
+    throw new ForbiddenException('Only a workspace admin can do this');
+  }
+};
+
+// In a franchise's location workspace the franchisor, its one owner, holds the members list and the API key.
+// This is stricter than the role check above: an admin of a location is refused too.
+// A workspace with no franchise is not touched.
+export const isFranchiseLocationMember = (org: unknown) => {
+  const workspace = org as { franchiseId?: string | null; users?: { role?: string }[] };
+  return !!workspace?.franchiseId && workspace.users?.[0]?.role !== 'SUPERADMIN';
+};
+
+export const assertNotFranchiseLocationMember = (org: unknown) => {
+  if (isFranchiseLocationMember(org)) {
+    throw new ForbiddenException('Only the franchise owner can do this in a location workspace');
+  }
+};
 
 @Injectable()
 export class OrganizationService {
@@ -101,6 +122,7 @@ export class OrganizationService {
   }
 
   async inviteTeamMember(org: Organization, user: User, body: AddTeamMemberDto) {
+    assertNotFranchiseLocationMember(org);
     const timeLimit = dayjs().add(2, 'day').format('YYYY-MM-DD HH:mm:ss');
     const id = makeId(5);
     // only the invite fields, the body can carry undeclared properties
@@ -108,7 +130,8 @@ export class OrganizationService {
       process.env.FRONTEND_URL +
       `/?org=${AuthService.signJWT({
         email: body.email,
-        role: body.role,
+        // a location's people are plain members
+        role: org.franchiseId ? 'USER' : body.role,
         orgId: org.id,
         timeLimit,
         id,
@@ -183,6 +206,11 @@ export class OrganizationService {
   }
 
   async deleteTeamMember(org: Organization, userId: string) {
+    assertNotFranchiseLocationMember(org);
+    if (await this._organizationRepository.isFranchiseSeat(org, userId)) {
+      throw new ForbiddenException('This member belongs to the franchise record');
+    }
+
     const userOrgs = await this._organizationRepository.getOrgsByUserId(userId);
     const findOrgToDelete = userOrgs.find((orgUser) => orgUser.id === org.id);
     if (!findOrgToDelete) {

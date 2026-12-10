@@ -14,6 +14,14 @@ model Organization {
   description         String?
   apiKey              String?
   externalRef         String?              @unique
+  franchiseId         String?
+  franchise           Franchise?           @relation(fields: [franchiseId], references: [id])
+  // the one member of this location who approves what the franchisor writes for it
+  franchiseApproverId String?
+  // null means the franchise's own setting applies
+  franchiseLocationNeedsFranchisor Boolean?
+  franchiseFranchisorNeedsLocation Boolean?
+  franchiseLocationMayPost         Boolean?
   paymentId           String?
   streakSince         DateTime?
   createdAt           DateTime             @default(now())
@@ -51,6 +59,35 @@ model Organization {
   @@index([streakSince])
   @@index([paymentId])
   @@index([deletedAt])
+  @@index([franchiseId])
+}
+
+// A brand with many location workspaces. Written only by the provisioning routes: no workspace role changes it.
+model Franchise {
+  id                      String              @id @default(uuid())
+  externalRef             String              @unique
+  name                    String
+  // the franchisor's address, which owns every location workspace
+  ownerEmail              String
+  locationNeedsFranchisor Boolean             @default(true)
+  franchisorNeedsLocation Boolean             @default(false)
+  locationMayPost         Boolean             @default(true)
+  createdAt               DateTime            @default(now())
+  updatedAt               DateTime            @updatedAt
+  approvers               FranchiseApprover[]
+  organizations           Organization[]
+}
+
+// userId has no relation on purpose: an account deletion keeps its row and must not be blocked by this one
+model FranchiseApprover {
+  id          String    @id @default(uuid())
+  franchiseId String
+  userId      String
+  createdAt   DateTime  @default(now())
+  franchise   Franchise @relation(fields: [franchiseId], references: [id])
+
+  @@unique([franchiseId, userId])
+  @@index([userId])
 }
 
 model Tags {

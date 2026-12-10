@@ -11,7 +11,8 @@ export class OrganizationRepository {
   constructor(
     private _organization: PrismaRepository<'organization'>,
     private _userOrg: PrismaRepository<'userOrganization'>,
-    private _user: PrismaRepository<'user'>
+    private _user: PrismaRepository<'user'>,
+    private _franchiseApprover: PrismaRepository<'franchiseApprover'>
   ) {}
 
   createMaxUser(id: string, name: string, saasName: string, email: string) {
@@ -427,6 +428,7 @@ export class OrganizationRepository {
         },
         select: {
           subscription: true,
+          franchiseId: true,
         },
       });
 
@@ -440,7 +442,8 @@ export class OrganizationRepository {
 
     const create = await this._userOrg.model.userOrganization.create({
       data: {
-        role,
+        // an invitation signed before the workspace joined a franchise still joins as a plain member
+        role: checkForSubscription?.franchiseId ? 'USER' : role,
         userId,
         organizationId: orgId,
       },
@@ -609,6 +612,30 @@ export class OrganizationRepository {
         deletedAt: new Date(),
       },
     });
+  }
+
+  // a member the franchise record put in this location: the franchisor, an approver, or its location approver
+  async isFranchiseSeat(
+    org: { franchiseId?: string | null; franchiseApproverId?: string | null; id: string },
+    userId: string
+  ) {
+    if (!org.franchiseId) {
+      return false;
+    }
+    if (org.franchiseApproverId === userId) {
+      return true;
+    }
+    const [owner, approver] = await Promise.all([
+      this._userOrg.model.userOrganization.findFirst({
+        where: { userId, organizationId: org.id, role: Role.SUPERADMIN },
+        select: { id: true },
+      }),
+      this._franchiseApprover.model.franchiseApprover.findFirst({
+        where: { userId, franchiseId: org.franchiseId },
+        select: { id: true },
+      }),
+    ]);
+    return !!owner || !!approver;
   }
 
   async deleteTeamMember(orgId: string, userId: string) {

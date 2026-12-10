@@ -7,14 +7,14 @@ unchanged.
 
 ## This tag
 
-- Tag `social-2026-11-25-0669e501e4e0`, deployed 2026-11-25.
+- Tag `social-2026-12-10-f9ca4976daf8`, deployed 2026-12-10.
 - Based on upstream Postiz `v2.25.3` (commit `a5affe62c74e39c1e7ac960d50d8418b807d532c`). `git diff a5affe62 <this tag>`
   shows every change below. This commit's parent is the previous public commit (tag
-  `social-2026-11-13-1085b0f3fd9a`); the history before it is Postiz's own, unchanged.
-  `git diff social-2026-11-13-1085b0f3fd9a <this tag>` shows what changed since that tag (items 10 to 17).
-- The deployed image was built with `NEXT_PUBLIC_VERSION=0669e501e4e0ade8335b262b1cbcda17b4983fd2`: the commit in
+  `social-2026-11-25-0669e501e4e0`); the history before it is Postiz's own, unchanged.
+  `git diff social-2026-11-25-0669e501e4e0 <this tag>` shows what changed since that tag (items 18 to 22).
+- The deployed image was built with `NEXT_PUBLIC_VERSION=f9ca4976daf8aeb7a837d2ce59cd4fe991d23934`: the commit in
   Sedulia's private working repository it was built from. That commit's tree is
-  `597dcd2938479c3745766f6e35975cd56c2557e0`.
+  `72ecb7dd4d640bb1b3b5e0971884b87c6940efda`.
 
 ## How to check this tag against the deployed build
 
@@ -22,13 +22,13 @@ This tag is that tree plus `BUILDING.md`, this file, and four `if: github.reposi
 lines in two upstream workflow files. Remove those three things and the tree hash must be exactly the one above:
 
 ```bash
-git checkout social-2026-11-25-0669e501e4e0
+git checkout social-2026-12-10-f9ca4976daf8
 export GIT_INDEX_FILE="$(mktemp -u)"
 git read-tree HEAD
 git rm -q --cached BUILDING.md MODIFICATIONS.md
 git restore --staged --source=a5affe62c74e39c1e7ac960d50d8418b807d532c -- \
   .github/workflows/build-containers.yml .github/workflows/staging-conflicts.yml
-git write-tree      # prints 597dcd2938479c3745766f6e35975cd56c2557e0
+git write-tree      # prints 72ecb7dd4d640bb1b3b5e0971884b87c6940efda
 rm -f "$GIT_INDEX_FILE"; unset GIT_INDEX_FILE
 ```
 
@@ -131,6 +131,38 @@ rm -f "$GIT_INDEX_FILE"; unset GIT_INDEX_FILE
     `tiktok.disclosure.tsx`, `tiktok.provider.tsx`, `apps/frontend/src/components/new-launch/manage.modal.tsx`,
     `libraries/nestjs-libraries/src/dtos/posts/providers-settings/tiktok.dto.ts`, with tests.
 17. **Comment wording, 2026-11-25.** Comments and test titles in the files of items 14 to 16 reworded; no code change.
+18. **A franchise record for brands with many location workspaces, 2026-12-10.** A franchise (a brand with many
+    location workspaces) is stored as its own record, with its approvers (the people who approve what the franchisor
+    writes for a location) and an approval setting with a per workspace override. Provisioning routes under
+    `/public/v1/provisioning/franchises/` create the franchise, set its settings, link a workspace to it, name a
+    workspace's approver and add or remove approvers; they are open only to the holder of `PROVISIONING_TOKEN` and no
+    workspace role can change any of it. The franchisor's address owns every linked workspace; in a linked workspace the
+    members list, the API key and app approvals are the owner's alone. Nothing reads the approval setting yet, and a
+    workspace with no franchise behaves as before. Adds the tables `Franchise` and `FranchiseApprover` and the nullable
+    columns `Organization.franchiseId`, `franchiseApproverId`, `franchiseLocationNeedsFranchisor`,
+    `franchiseFranchisorNeedsLocation` and `franchiseLocationMayPost` to `schema.prisma` (applied by `prisma db push` at
+    start). Files: `apps/backend/src/public-api/provisioning/franchise.*.ts`, `public.api.module.ts`,
+    `libraries/nestjs-libraries/src/database/prisma/organizations/`, `schema.prisma`, with tests.
+19. **The workspace API key changes when it joins a franchise, 2026-12-10.** A key read or rotated before a workspace
+    was linked to a franchise kept working after the link. Linking now writes a new key, once, and the workspace route
+    returns the stored one. Files: `apps/backend/src/public-api/provisioning/franchise.*.ts`,
+    `libraries/nestjs-libraries/src/database/prisma/organizations/`, with tests.
+20. **An analytics read never disconnects a channel, 2026-12-10.** A token refresh that fails during a read (post
+    analytics, account analytics, missing content, post link) writes nothing on the channel and sends no mail; on an
+    expired channel the read goes on with the stored token, and a read retries once at most. Publishing and the
+    background renewal are unchanged. Files: `libraries/nestjs-libraries/src/integrations/refresh.integration.service.ts`,
+    `libraries/nestjs-libraries/src/database/prisma/integrations/integration.service.ts`,
+    `libraries/nestjs-libraries/src/database/prisma/posts/posts.service.ts`, `apps/backend/src/api/routes/users.controller.ts`,
+    with tests.
+21. **The role checks hold with billing off, 2026-12-10.** With no `STRIPE_PUBLISHABLE_KEY` every permission check
+    used to pass for every role, so a plain member could invite an admin, remove members and rotate the workspace API
+    key. Billing off still limits no plan feature, but the admin section now needs an admin or the owner and answers
+    403 (not 402), and approving an OAuth app needs the same. An app token acts only while the person who approved it
+    is an admin of the workspace, over the public API and MCP alike. With billing off the billing pages redirect to
+    the launches page. Files: `apps/backend/src/services/auth/permissions/`, `apps/backend/src/api/routes/oauth.controller.ts`,
+    `libraries/nestjs-libraries/src/database/prisma/oauth/`, `.../organizations/workspace.roles.ts`,
+    `apps/frontend/src/app/(app)/(site)/billing/layout.tsx`, with tests.
+22. **Comment wording, 2026-12-10.** One test comment reworded; no code change.
 
 Test configuration files (`jest.config.cjs` in `apps/frontend`, `apps/backend`, `apps/orchestrator` and
 `libraries/nestjs-libraries`) were added so the tests above run with `pnpm exec jest -c <that file>`.

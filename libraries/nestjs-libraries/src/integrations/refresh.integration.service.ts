@@ -7,6 +7,7 @@ import {
   SocialProvider,
 } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { TemporalService } from 'nestjs-temporal-core';
+import { timer } from '@gitroom/helpers/utils/timer';
 import { IntegrationRepository } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.repository';
 
 @Injectable()
@@ -19,13 +20,55 @@ export class RefreshIntegrationService {
     private _integrationRepository: IntegrationRepository
   ) {}
   async refresh(integration: Integration, cause = ''): Promise<false | AuthTokenDetails> {
+    return this.runRefresh(integration, cause, false);
+  }
+
+  // For a read (analytics, a post's content or link): a refresh that works is stored like any other,
+  // and one that fails writes nothing and mails no one. Some networks cannot refresh at all while
+  // their stored token still publishes, so only a send may decide that a channel needs a reconnect.
+  async refreshForRead(integration: Integration): Promise<false | AuthTokenDetails> {
+    return this.runRefresh(integration, '', true);
+  }
+
+  // The token a read goes on with, or false when it has none. A refresh that fails on an expired
+  // channel falls back to the stored token: a token the network cannot refresh may still read. A forced
+  // refresh means the network just refused that token, so there is nothing to fall back to.
+  async tokenForRead(integration: Integration, forced: boolean): Promise<string | false> {
+    const refreshed = await this.refreshForRead(integration);
+    if (!refreshed) {
+      const usable =
+        !forced && !integration.refreshNeeded && !integration.deletedAt;
+      return (usable && integration.token) || false;
+    }
+
+    if (
+      this._integrationManager.getSocialIntegration(integration.providerIdentifier)
+        .refreshWait
+    ) {
+      await timer(10000);
+    }
+
+    return refreshed.accessToken;
+  }
+
+  private async runRefresh(
+    integration: Integration,
+    cause: string,
+    forRead: boolean
+  ): Promise<false | AuthTokenDetails> {
     const socialProvider = this._integrationManager.getSocialIntegration(
       integration.providerIdentifier
     );
 
-    const refresh = await this.refreshProcess(integration, socialProvider, cause);
+    const refresh = await this.refreshProcess(
+      integration,
+      socialProvider,
+      cause,
+      forRead
+    );
 
-    if (!refresh) {
+    // the step after a refresh can answer with no token: a read stores nothing then
+    if (!refresh || (forRead && !refresh.accessToken)) {
       return false as const;
     }
 
@@ -71,7 +114,8 @@ export class RefreshIntegrationService {
   private async refreshProcess(
     integration: Integration,
     socialProvider: SocialProvider,
-    cause = ''
+    cause = '',
+    forRead = false
   ): Promise<AuthTokenDetails | false> {
     let refreshError: any = undefined;
     const refresh: false | AuthTokenDetails = await socialProvider
@@ -87,6 +131,10 @@ export class RefreshIntegrationService {
           `Could not refresh ${integration.providerIdentifier} integration ${integration.id}`,
           refreshError?.response?.data || refreshError?.message || refreshError
         );
+      }
+
+      if (forRead) {
+        return false;
       }
 
       // informAboutRefreshError (with the failure cause) already notifies
@@ -126,6 +174,9 @@ export class RefreshIntegrationService {
         `Could not reconnect ${integration.providerIdentifier} integration ${integration.id} after a successful token refresh`,
         err?.response?.data || err?.message || err
       );
+      if (forRead) {
+        return false;
+      }
       throw err;
     }
 

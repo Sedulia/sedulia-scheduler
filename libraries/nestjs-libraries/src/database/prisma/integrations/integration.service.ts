@@ -14,7 +14,6 @@ import {
 import { Integration, Organization } from '@prisma/client';
 import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service';
 import dayjs from 'dayjs';
-import { timer } from '@gitroom/helpers/utils/timer';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import {
   NotEnoughScopes,
@@ -488,25 +487,15 @@ export class IntegrationService {
       dayjs(getIntegration?.tokenExpiration).isBefore(dayjs()) ||
       forceRefresh
     ) {
-      const data = await this._refreshIntegrationService.refresh(
-        getIntegration
+      const token = await this._refreshIntegrationService.tokenForRead(
+        getIntegration,
+        forceRefresh
       );
-      if (!data) {
+      if (!token) {
         return [];
       }
 
-      const { accessToken } = data;
-
-      if (accessToken) {
-        getIntegration.token = accessToken;
-
-        if (integrationProvider.refreshWait) {
-          await timer(10000);
-        }
-      } else {
-        await this.disconnectChannel(org.id, getIntegration);
-        return [];
-      }
+      getIntegration.token = token;
     }
 
     const getIntegrationData = await ioRedis.get(
@@ -533,7 +522,7 @@ export class IntegrationService {
         );
         return loadAnalytics;
       } catch (e) {
-        if (e instanceof RefreshToken) {
+        if (e instanceof RefreshToken && !forceRefresh) {
           return this.checkAnalytics(org, integration, date, true);
         }
       }

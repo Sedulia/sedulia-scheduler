@@ -17,7 +17,11 @@ import { PaymentService } from '@gitroom/nestjs-libraries/services/payment/payme
 import { Response, Request } from 'express';
 import { AuthService } from '@gitroom/backend/services/auth/auth.service';
 import { AuthService as AuthChecker } from '@gitroom/helpers/auth/auth.service';
-import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service';
+import {
+  assertNotFranchiseLocationMember,
+  isFranchiseLocationMember,
+  OrganizationService,
+} from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service';
 import { CheckPolicies } from '@gitroom/backend/services/auth/permissions/permissions.ability';
 import { getCookieUrlFromDomain } from '@gitroom/helpers/subdomain/subdomain.management';
 import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
@@ -115,10 +119,11 @@ export class UsersController {
       allowTrial: organization?.allowTrial,
       streakSince: organization?.streakSince || null,
       publicApi:
+        !isFranchiseLocationMember(organization) &&
         // @ts-ignore
-        organization?.users[0]?.role === 'SUPERADMIN' ||
-        // @ts-ignore
-        organization?.users[0]?.role === 'ADMIN'
+        (organization?.users[0]?.role === 'SUPERADMIN' ||
+          // @ts-ignore
+          organization?.users[0]?.role === 'ADMIN')
           ? organization?.apiKey
           : '',
     };
@@ -245,6 +250,7 @@ export class UsersController {
   @Post('/api-key/rotate')
   @CheckPolicies([AuthorizationActions.Create, Sections.ADMIN])
   async rotateApiKey(@GetOrgFromRequest() organization: Organization) {
+    assertNotFranchiseLocationMember(organization);
     return this._orgService.updateApiKey(organization.id);
   }
 

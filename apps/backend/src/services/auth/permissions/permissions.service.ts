@@ -7,6 +7,7 @@ import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/in
 import dayjs from 'dayjs';
 import { WebhooksService } from '@gitroom/nestjs-libraries/database/prisma/webhooks/webhooks.service';
 import { AuthorizationActions, Sections } from './permission.exception.class';
+import { isWorkspaceAdmin } from '@gitroom/nestjs-libraries/database/prisma/organizations/workspace.roles';
 
 export type AppAbility = Ability<[AuthorizationActions, Sections]>;
 
@@ -51,8 +52,11 @@ export class PermissionsService {
       requestedPermission.length === 0 ||
       !process.env.STRIPE_PUBLISHABLE_KEY
     ) {
+      // billing off: nothing is counted or sold, so every limit passes. Who may act is still decided by role.
       for (const [action, section] of requestedPermission) {
-        can(action, section);
+        if (section !== Sections.ADMIN || isWorkspaceAdmin(permission)) {
+          can(action, section);
+        }
       }
       return build({
         detectSubjectType: (item) =>
@@ -126,10 +130,7 @@ export class PermissionsService {
         continue;
       }
 
-      if (
-        section === Sections.ADMIN &&
-        ['ADMIN', 'SUPERADMIN'].includes(permission)
-      ) {
+      if (section === Sections.ADMIN && isWorkspaceAdmin(permission)) {
         can(action, section);
         continue;
       }

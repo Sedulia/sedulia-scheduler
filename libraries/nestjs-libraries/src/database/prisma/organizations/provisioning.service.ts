@@ -20,7 +20,8 @@ type Row = {
 };
 
 // Idempotent on externalRef: one ref is one organization and one API key for good. A repeat returns what is stored,
-// never renames and never rotates. A unique violation (two first calls racing) re-reads and returns the winner.
+// never renames and never rotates (linking the workspace to a franchise changes the key once, and this then returns
+// the new one). A unique violation (two first calls racing) re-reads and returns the winner.
 @Injectable()
 export class ProvisioningService {
   constructor(private _repository: ProvisioningRepository) {}

@@ -47,7 +47,6 @@ import {
   postId as postIdSearchParam,
 } from '@gitroom/nestjs-libraries/temporal/temporal.search.attribute';
 import { AnalyticsData } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
-import { timer } from '@gitroom/helpers/utils/timer';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import { RefreshToken } from '@gitroom/nestjs-libraries/integrations/social.abstract';
 import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integrations/refresh.integration.service';
@@ -138,25 +137,15 @@ export class PostsService {
       dayjs(getIntegration?.tokenExpiration).isBefore(dayjs()) ||
       forceRefresh
     ) {
-      const data = await this._refreshIntegrationService.refresh(
-        getIntegration
+      const token = await this._refreshIntegrationService.tokenForRead(
+        getIntegration,
+        forceRefresh
       );
-      if (!data) {
+      if (!token) {
         return [];
       }
 
-      const { accessToken } = data;
-
-      if (accessToken) {
-        getIntegration.token = accessToken;
-
-        if (integrationProvider.refreshWait) {
-          await timer(10000);
-        }
-      } else {
-        await this._integrationService.disconnectChannel(orgId, getIntegration);
-        return [];
-      }
+      getIntegration.token = token;
     }
 
     try {
@@ -166,7 +155,7 @@ export class PostsService {
       );
     } catch (e) {
       console.log(e);
-      if (e instanceof RefreshToken) {
+      if (e instanceof RefreshToken && !forceRefresh) {
         return this.getMissingContent(orgId, postId, true);
       }
     }
@@ -285,25 +274,15 @@ export class PostsService {
     // only refreshed once the platform rejects the token, so a post that is
     // already resolved never reaches the platform
     if (forceRefresh) {
-      const data = await this._refreshIntegrationService.refresh(
-        getIntegration
+      const token = await this._refreshIntegrationService.tokenForRead(
+        getIntegration,
+        true
       );
-      if (!data) {
+      if (!token) {
         return { releaseURL: post.releaseURL, reconnect: true };
       }
 
-      const { accessToken } = data;
-
-      if (accessToken) {
-        getIntegration.token = accessToken;
-
-        if (integrationProvider.refreshWait) {
-          await timer(10000);
-        }
-      } else {
-        await this._integrationService.disconnectChannel(orgId, getIntegration);
-        return { releaseURL: post.releaseURL, reconnect: true };
-      }
+      getIntegration.token = token;
     }
 
     try {
@@ -351,25 +330,15 @@ export class PostsService {
       dayjs(getIntegration?.tokenExpiration).isBefore(dayjs()) ||
       forceRefresh
     ) {
-      const data = await this._refreshIntegrationService.refresh(
-        getIntegration
+      const token = await this._refreshIntegrationService.tokenForRead(
+        getIntegration,
+        forceRefresh
       );
-      if (!data) {
+      if (!token) {
         return [];
       }
 
-      const { accessToken } = data;
-
-      if (accessToken) {
-        getIntegration.token = accessToken;
-
-        if (integrationProvider.refreshWait) {
-          await timer(10000);
-        }
-      } else {
-        await this._integrationService.disconnectChannel(orgId, getIntegration);
-        return [];
-      }
+      getIntegration.token = token;
     }
 
     // const getIntegrationData = await ioRedis.get(

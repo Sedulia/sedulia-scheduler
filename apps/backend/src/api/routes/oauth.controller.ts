@@ -29,6 +29,10 @@ import { HubspotInstallQueryDto } from '@gitroom/nestjs-libraries/dtos/oauth/hub
 import { extractBasicCredentials } from '@gitroom/nestjs-libraries/chat/oauth-types';
 import { McpRelayService } from '@gitroom/nestjs-libraries/chat/mcp.relay.service';
 import { ThrottlerRealIpGuard } from '@gitroom/nestjs-libraries/throttler/throttler.provider';
+import {
+  assertNotFranchiseLocationMember,
+  assertWorkspaceAdmin,
+} from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service';
 
 @ApiTags('OAuth')
 @Controller('/oauth')
@@ -230,6 +234,11 @@ export class OAuthAuthorizedController {
       }
       return { redirect: redirectUrl.toString() };
     }
+
+    // an app's token acts as the whole workspace, as the API key does. Checked here and not with @CheckPolicies,
+    // because the policy guard skips every path that contains "/auth".
+    assertWorkspaceAdmin(org);
+    assertNotFranchiseLocationMember(org);
 
     const code = await this._oauthService.createAuthorizationCode(
       app.id,
